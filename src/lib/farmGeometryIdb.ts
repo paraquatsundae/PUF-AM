@@ -230,7 +230,22 @@ function geometryStamp(row: { updatedAt?: string; createdAt?: string }): number 
 /**
  * Union by id, last-write-wins on collision. A subset snapshot cannot drop
  * ids that exist only locally (`Plans/SETTINGS_SYNC_AND_CREW.md` §9).
+ * Ids with a pending local write stay on the local row.
  */
+export function mergeGeometryWithPending<T extends { id: string; updatedAt?: string; createdAt?: string }>(
+  local: T[],
+  remote: T[] | null,
+  pendingIds: Iterable<string>,
+): T[] {
+  if (remote === null) return local;
+  const heldIds = new Set(pendingIds);
+  const held = local.filter((row) => row?.id && heldIds.has(row.id));
+  const merged = mergeGeometryByUpdatedAt(
+    local.filter((row) => row?.id && !heldIds.has(row.id)),
+    remote.filter((row) => row?.id && !heldIds.has(row.id)),
+  );
+  return mergeGeometryById(held, merged);
+}
 export function mergeGeometryByUpdatedAt<T extends { id: string; updatedAt?: string; createdAt?: string }>(
   local: T[],
   incoming: T[],

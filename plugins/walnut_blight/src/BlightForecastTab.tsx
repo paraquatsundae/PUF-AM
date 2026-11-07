@@ -5,6 +5,7 @@ import {
   CartesianGrid,
   ComposedChart,
   Legend,
+  Line,
   ReferenceLine,
   ResponsiveContainer,
   Tooltip,
@@ -30,10 +31,18 @@ import { growthStageLabel, type DailyData, type GrowthStage } from './blightMode
 type ForecastDay = DailyData & { isForecast?: boolean; isPersistence?: boolean };
 import type { WeatherSource } from '../../../src/lib/weatherService';
 import { BlightChartTooltip } from './BlightChartTooltip';
+import { TreeStageToggle, type RiskView } from './TreeStageToggle';
+import type { TreeStageReading } from './treePhenology';
 
 export function BlightForecastTab({
   todayBand,
   currentRisk,
+  rawRisk,
+  stageRisk,
+  riskView,
+  setRiskView,
+  todayStage,
+  todaySiteNote,
   latestEvent,
   sevenDayOutlook,
   hasRealForecast,
@@ -53,6 +62,12 @@ export function BlightForecastTab({
 }: {
   todayBand: RiskBand;
   currentRisk: number;
+  rawRisk: number;
+  stageRisk: number;
+  riskView: RiskView;
+  setRiskView: (view: RiskView) => void;
+  todayStage: TreeStageReading;
+  todaySiteNote: string | null;
   latestEvent: InfectionEvent | null;
   sevenDayOutlook: SevenDayOutlook;
   hasRealForecast: boolean;
@@ -95,10 +110,11 @@ export function BlightForecastTab({
                 {RISK_BAND_LABEL[todayBand]}
               </p>
               <p className="text-xs text-slate-600 mt-1 leading-relaxed">
-                Ji daily index {currentRisk.toFixed(3)}
+                {riskView === 'tree' ? 'With tree stage ' : 'Raw Ji index '}
+                {currentRisk.toFixed(3)}
                 <span className="text-slate-400">
                   {' '}
-                  · Quiet &lt; {JI_WATCH_THRESHOLD} · Watch · Action ≥ {JI_ACTION_THRESHOLD}
+                  · raw {rawRisk.toFixed(3)} · tree {stageRisk.toFixed(3)} · Quiet &lt; {JI_WATCH_THRESHOLD} · Action ≥ {JI_ACTION_THRESHOLD}
                 </span>
               </p>
             </div>
@@ -217,14 +233,20 @@ export function BlightForecastTab({
                   </div>
                 )}
                 
-                <div className="mb-4">
-                  <h2 className="text-lg font-bold text-slate-900">Infection risk (Ji et al. 2025)</h2>
-                  <p className="text-xs text-slate-500 mt-0.5">
-                    Primary inoculum × f(T) × f(WD) from budbreak · wetness is a rain/RH proxy until sensors
-                    {scoutingStage
-                      ? ` · scouted ${growthStageLabel(scoutingStage)} (phenology UI only for now)`
-                      : ''}. No chem/bio armour — use Sandbox for spray what-ifs.
-                  </p>
+                <div className="mb-4 space-y-3">
+                  <div>
+                    <h2 className="text-lg font-bold text-slate-900">Infection risk (Ji et al. 2025)</h2>
+                    <p className="text-xs text-slate-500 mt-0.5">
+                      Primary inoculum × f(T) × f(WD) from bud burst. Tree stage scales that output; it does not rerun the cascade.
+                      {scoutingStage ? ` Pinned to scouted ${growthStageLabel(scoutingStage)} from today.` : ''}
+                    </p>
+                  </div>
+                  <TreeStageToggle
+                    view={riskView}
+                    onChange={setRiskView}
+                    reading={todayStage}
+                    siteNote={todaySiteNote}
+                  />
                 </div>
                 
                 <div className="w-full h-[420px]">
@@ -295,12 +317,21 @@ export function BlightForecastTab({
                       })()}
                       <Area
                         type="monotone"
-                        dataKey="threat"
-                        name="Infection risk (Ji)"
+                        dataKey={riskView === 'tree' ? 'stageThreat' : 'threat'}
+                        name={riskView === 'tree' ? 'With tree stage' : 'Raw infection risk'}
                         fill="#ef4444"
                         fillOpacity={0.8}
                         stroke="#ef4444"
                         strokeWidth={2}
+                      />
+                      <Line
+                        type="monotone"
+                        dataKey={riskView === 'tree' ? 'threat' : 'stageThreat'}
+                        name={riskView === 'tree' ? 'Raw infection risk' : 'With tree stage'}
+                        stroke="#64748b"
+                        strokeWidth={1.5}
+                        strokeDasharray="5 4"
+                        dot={false}
                       />
                     </ComposedChart>
                   </ResponsiveContainer>

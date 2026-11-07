@@ -6,6 +6,7 @@ import { RISK_BAND_LABEL, type RiskBand } from './jiBlightBands';
 export function BlightStatusStrip({
   todayBand,
   currentRisk,
+  riskView,
   forecastData,
   isProtected,
   lastSprayDate,
@@ -14,6 +15,7 @@ export function BlightStatusStrip({
 }: {
   todayBand: RiskBand;
   currentRisk: number;
+  riskView: 'raw' | 'tree';
   forecastData: { dateStr: string; R: number }[];
   isProtected: boolean;
   lastSprayDate: string;
@@ -36,6 +38,7 @@ export function BlightStatusStrip({
             </span>
             <span className="text-[9px] font-medium text-slate-400 truncate tabular-nums">
               {currentRisk.toFixed(3)}
+              {riskView === 'tree' ? ' tree' : ' raw'}
             </span>
           </div>
         </div>

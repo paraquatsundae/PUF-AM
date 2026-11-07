@@ -25,7 +25,7 @@ import {
   enqueuePending,
   getFarmGeometry,
   listPending,
-  mergeGeometryById,
+  mergeGeometryWithPending,
   removePending,
   saveFarmGeometry,
   saveViewportLocal,
@@ -87,21 +87,16 @@ async function migrateLocalStorageIfNeeded(farmId: string, bundle: FarmGeometryB
   return migrated;
 }
 
-function mergeList<T extends { id: string }>(
+function mergeList<T extends { id: string; updatedAt?: string; createdAt?: string }>(
   local: T[],
   remote: T[] | null,
   pending: PendingGeometryOp[],
   collection: PendingGeometryOp['collection']
 ): T[] {
-  // Cloud unread / errored — never invent an empty farm over local data
-  if (remote === null) return local;
-
-  const hasPendingForCollection = pending.some((p) => p.collection === collection);
-  if (hasPendingForCollection || local.length > 0) {
-    // Local wins on id collisions (offline edits / recent draws)
-    return mergeGeometryById(local, remote);
-  }
-  return mergeGeometryById(remote, local);
+  // A newer cloud edit applies when this device has nothing queued for that id.
+  // Queued ids stay local so an offline drag is not overwritten.
+  const pendingIds = pending.filter((op) => op.collection === collection).map((op) => op.entityId);
+  return mergeGeometryWithPending(local, remote, pendingIds);
 }
 
 /** Load geometry for UI: always from IndexedDB first; hydrate from cloud when possible. */

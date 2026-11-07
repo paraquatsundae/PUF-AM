@@ -232,6 +232,7 @@ export function FieldBins() {
         selectedPaddockId={paddockId}
         selectedPinId={selected?.id ?? null}
         dropping={dropping}
+        canDrag={canEdit}
         onSelectPaddock={setPaddockId}
         onSelectPin={(id) => {
           setSelectedPinId(id);
@@ -240,6 +241,7 @@ export function FieldBins() {
           setStorageOpen(false);
         }}
         onPlace={placePin}
+        onMove={(id, lat, lng) => updatePin(id, { lat, lng })}
         onClearPin={() => setSelectedPinId(null)}
       />
 

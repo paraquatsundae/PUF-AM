@@ -39,6 +39,8 @@ Track grain in and out of field bins (silos standing in a paddock). Chasers and 
 
 **Decision — 2026-10-29 (move a bin):** Unpin takes that field bin off the map. The name, notes, capacity, and grain stay on the same bin, and it can be tapped down in a new place. While it is off the map it still shows on Bins, Chaser, and Truck. Paddock follows the pin again once it is placed.
 
+**Decision — 2026-10-31 (fine place):** A field bin already on the map can be dragged. That writes the same point the pin already used. Unpin is still how it leaves the map for a new paddock. The map frames the farm, or the paddock chosen in Working in, once. A later geometry refresh does not zoom back out. A bin moved on another device is applied when this device has no unsynced edit of that pin.
+
 **Decision — 2026-10-26 (clear):** Each silo, truck, and chaser has a Clear button, and it asks before it empties anything. A silo clear is one outward movement that zeroes that bin; earlier loads stay in the history. A truck or chaser clear zeroes the tonnes replayed onto that vehicle and does not put grain back into a bin. A load still being entered on screen is cleared too.
 
 ## What v1 is
@@ -60,7 +62,7 @@ No `engine.json`. The arithmetic is `shared/farm/fieldBinStock.ts` (tested), so 
 
 ## Three lists
 
-**Field bin** — sits in a paddock. New map pin type `field_bin` (point). The pin keeps the name, the lat/lng, and the notes. The pack keeps the capacity in tonnes and the movements, keyed by that pin id. On the Field bins page, Drop bin then a tap places it. The same pin can still be drawn from Farm Map → Infrastructure. Capacity is asked for the first time the pin is tapped. The pin editor on the farm map still edits it too.
+**Field bin** — sits in a paddock. New map pin type `field_bin` (point). The pin keeps the name, the lat/lng, and the notes. The pack keeps the capacity in tonnes and the movements, keyed by that pin id. On the Field bins page, Drop bin then a tap places it, and dragging that pin sets the exact spot. The same pin can still be drawn from Farm Map → Infrastructure. Capacity is asked for the first time the pin is tapped. The pin editor on the farm map still edits it too.
 
 **Chaser** and **truck** — not map pins. Two short lists, same idea as the dryer list: name and capacity in tonnes, both editable. A chaser is one cart load. A truck is one delivery load. v1 does not keep a running balance on the vehicle. Grain arrives from the harvester outside this pack; the operator says what percent of that load was tipped. A later version will track what is sitting on each chaser and truck (tonnes and average moisture) from these same movements.
 

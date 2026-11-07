@@ -37,6 +37,7 @@ export function BlightRisk() {
   const { blocks, viewport } = useMapStore();
   const [selectedBlockId, setSelectedBlockId] = useState<string | null>(null);
   const [activeTab, setActiveTab] = useState<'forecast' | 'historical' | 'sandbox'>('forecast');
+  const [riskView, setRiskView] = useState<'raw' | 'tree'>('tree');
   const chartRef = useRef<HTMLDivElement>(null);
   const [isExporting, setIsExporting] = useState(false);
   const [selectedSeason, setSelectedSeason] = useState(getCurrentSeasonStr(todayDate));
@@ -133,7 +134,11 @@ export function BlightRisk() {
     chartData,
     forecastSorted,
     currentRisk,
+    rawRisk,
+    stageRisk,
     todayBand,
+    todayStage,
+    todaySiteNote,
     sevenDayOutlook,
     latestEvent,
     currentWeather,
@@ -160,6 +165,8 @@ export function BlightRisk() {
     customEndMonth,
     compareWithPrevious,
     events,
+    riskView,
+    scoutingStage,
   });
 
   const isOverLimit = !usageLoading && !checkLimit('calculations');
@@ -201,7 +208,10 @@ export function BlightRisk() {
         customStartMonth,
         customEndMonth,
         historicalStats,
-        filteredHistoricalData,
+        filteredHistoricalData: chartData.map((day) => ({
+          ...day,
+          threat: riskView === 'tree' ? day.stageThreat : day.threat,
+        })),
         locationLabel,
       });
     } catch (error) {
@@ -226,7 +236,7 @@ export function BlightRisk() {
         setGrowthStage={setGrowthStage}
         scoutingStage={scoutingStage}
         setScoutingStage={setScoutingStage}
-        todayDate={todayDate}
+        todayStage={todayStage}
         weatherSource={weatherSource}
         setWeatherSource={setWeatherSource}
         locationId={locationId}
@@ -243,6 +253,7 @@ export function BlightRisk() {
       <BlightStatusStrip
         todayBand={todayBand}
         currentRisk={currentRisk}
+        riskView={riskView}
         forecastData={forecastData}
         isProtected={isProtected}
         lastSprayDate={lastSprayDate}
@@ -279,6 +290,12 @@ export function BlightRisk() {
         <BlightForecastTab
           todayBand={todayBand}
           currentRisk={currentRisk}
+          rawRisk={rawRisk}
+          stageRisk={stageRisk}
+          riskView={riskView}
+          setRiskView={setRiskView}
+          todayStage={todayStage}
+          todaySiteNote={todaySiteNote}
           latestEvent={latestEvent}
           sevenDayOutlook={sevenDayOutlook}
           hasRealForecast={hasRealForecast}
@@ -322,6 +339,10 @@ export function BlightRisk() {
           chartRef={chartRef}
           chartData={chartData}
           filteredHistoricalData={filteredHistoricalData}
+          riskView={riskView}
+          setRiskView={setRiskView}
+          todayStage={todayStage}
+          todaySiteNote={todaySiteNote}
         />
       )}
 

@@ -127,21 +127,21 @@ export function ParameterGlossary() {
                     </p>
                     <p className="text-xs leading-relaxed">
                       <strong>How it is set:</strong> Default <code>10.0°C</code> for Persian walnuts. Separate
-                      from the SH <strong>calendar phenology</strong> table (May–Aug dormant → Oct bloom) used on
-                      Forecast / Historical.
+                      from the tree cycle that starts on the farm bud-burst date (Forecast / Historical).
                     </p>
                   </div>
 
                   <div className="space-y-2">
-                    <h4 className="font-bold">Calendar phenology (not a slider)</h4>
+                    <h4 className="font-bold">Tree cycle (not a slider)</h4>
                     <p className="text-xs leading-relaxed">
-                      <strong>What it is:</strong> Hard-coded Southern-Hemisphere month → stage schedule in the
-                      blight engine. Susceptibility: dormant 0.1, bud break 1.5, bloom 2.0, post-bloom 1.0, shell
-                      hardening 0.3.
+                      <strong>What it is:</strong> The same susceptibilities (dormant 0.1, bud break 1.5, bloom 2.0,
+                      post-bloom 1.0, shell hardening 0.3), counted from the bud-burst date. Neighbouring stages
+                      blend for 10 days. Forecast / Historical can show the raw Ji index or that factor applied
+                      to the output. Sandbox still uses the old month table or a locked stage.
                     </p>
                     <p className="text-xs leading-relaxed">
-                      <strong>Override:</strong> Blight Risk → <em>Scouted override</em> (from today forward,
-                      session-only). Sandbox locks a fixed stage. Diary-persisted scouting is later work.
+                      <strong>Override:</strong> Blight Risk → <em>Set stage</em> pins the host factor from today.
+                      Auto keeps the 10-day blend. Sandbox can still lock a stage for a what-if.
                     </p>
                   </div>
                 </div>

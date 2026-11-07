@@ -340,12 +340,14 @@ export function BlightEngineScience() {
             <div className="space-y-2">
               <h4 className="font-bold text-slate-900">Blight phenology</h4>
               <p className="text-sm text-slate-600 leading-relaxed">
-                Stage <em>labels</em> on Historical still use a fixed Southern-Hemisphere month table (May–Aug
-                dormant, Sep bud break, Oct bloom, Nov–Jan post-bloom, Feb–Apr shell hardening). Ji's infection
-                maths does not use that table — it uses the farm <strong>Budbreak date</strong> (default 1 October)
-                to open the 4-week primary-inoculum window. A temporary <strong>Scouted override</strong> only
-                relabels stages from today forward; it does not move budbreak. Persisting a scouted budbreak is
-                a later step.
+                The charts hang the tree cycle on the farm <strong>Budbreak date</strong> (default 1 October):
+                bud break, bloom, post-bloom, shell hardening, then dormant, using the same susceptibilities
+                as the old month table. Each change blends across 10 days rather than stepping on a calendar
+                line. <strong>With tree stage</strong> multiplies the Ji index by that blend. <strong>Raw risk</strong>{' '}
+                leaves the mechanistic output alone. Ji’s cascade is not rerun, and the dashboard tile stays
+                on the raw index. When a day is blending between stages and infected tissue is part-way from
+                latent (S3) to symptoms (S4), the tooltip says so. <strong>Set stage</strong> pins that
+                factor from today; <strong>Auto</strong> keeps the blend.
               </p>
             </div>
             <div className="space-y-2">

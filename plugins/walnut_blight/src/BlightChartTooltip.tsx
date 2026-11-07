@@ -30,6 +30,10 @@ export function BlightChartTooltip({
         fullDate?: string;
         isPersistence?: boolean;
         isForecast?: boolean;
+        stageLabel?: string;
+        stageSusceptibility?: number;
+        siteNote?: string | null;
+        betweenS3AndS4?: boolean;
       }
     | undefined;
 
@@ -65,6 +69,15 @@ export function BlightChartTooltip({
             .filter(Boolean)
             .join(' · ')}
         </p>
+      )}
+      {row?.stageLabel && (
+        <p className="text-slate-600 mb-2 leading-snug">
+          {row.stageLabel}
+          {row.stageSusceptibility != null ? ` · ×${row.stageSusceptibility.toFixed(2)}` : ''}
+        </p>
+      )}
+      {row?.betweenS3AndS4 && row.siteNote && (
+        <p className="text-amber-800 mb-2 leading-snug">{row.siteNote}</p>
       )}
       <div className="space-y-1">
         {payload.map((entry) => (

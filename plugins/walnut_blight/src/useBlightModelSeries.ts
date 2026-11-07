@@ -1,11 +1,9 @@
 import { useMemo } from 'react';
 import { SEASONS } from '../../../src/constants';
 import {
-  growthStageFromDate,
-  growthStageLabel,
   resolveCanopyGeometry,
   runBlightModel,
-  SH_WALNUT_PHENOLOGY_BY_MONTH,
+  growthStageLabel,
   type ApplicationMethod,
   type CalibrationParams,
   type DailyData,
@@ -31,6 +29,8 @@ import {
   type BlightTimeRange,
 } from './blightSeason';
 import { spraysForSandboxScenario, type SandboxScenario } from './useBlightSandbox';
+import { annotateTreeStage, dateFromFullDate, pureStage, tallyStages, treeStageForDate, type TreeStageReading } from './treePhenology';
+import type { RiskView } from './TreeStageToggle';
 
 export type BlightStageBreakdown = {
   name: string;
@@ -38,6 +38,8 @@ export type BlightStageBreakdown = {
   color: string;
   textColor: string;
   avgThreat: string;
+  rawAvg: string;
+  stageAvg: string;
   sprays: number;
   highRiskDays: number;
   count: number;
@@ -73,6 +75,8 @@ export function useBlightModelSeries({
   customEndMonth,
   compareWithPrevious,
   events,
+  riskView,
+  scoutingStage,
 }: {
   weatherData: Record<string, WeatherData>;
   forecastWeather: Record<string, WeatherData>;
@@ -96,10 +100,21 @@ export function useBlightModelSeries({
   customEndMonth: number;
   compareWithPrevious: boolean;
   events: { type: string; date: string }[];
+  riskView: RiskView;
+  scoutingStage: GrowthStage | null;
 }) {
   const modelWeather = useMemo(
     () => mergeObservedAndForecast(weatherData || {}, forecastWeather),
     [weatherData, forecastWeather]
+  );
+
+  const budbreak = useMemo(
+    () => resolveBudbreak(debouncedParams.calib.budbreakMonth, debouncedParams.calib.budbreakDay),
+    [debouncedParams.calib.budbreakMonth, debouncedParams.calib.budbreakDay]
+  );
+  const stagePin = useMemo(
+    () => (scoutingStage ? { stage: scoutingStage, fromDate: todayStr } : null),
+    [scoutingStage, todayStr],
   );
 
   const allData = useMemo(() => {
@@ -313,39 +328,45 @@ export function useBlightModelSeries({
   );
 
   const historicalStats = useMemo(() => {
-    const highRiskDays = filteredHistoricalData.filter((d) => d.threat > JI_HIGH_RISK_THRESHOLD).length;
+    const stagedDays = filteredHistoricalData.map((day) => ({
+      ...day,
+      ...annotateTreeStage(day, budbreak, stagePin),
+    }));
+    const viewedThreat = (day: { threat: number; stageThreat: number }) =>
+      riskView === 'tree' ? day.stageThreat : day.threat;
+    const highRiskDays = stagedDays.filter((day) => viewedThreat(day) > JI_HIGH_RISK_THRESHOLD).length;
     const dateSet = new Set(filteredHistoricalData.map((d) => d.fullDate));
     const totalSprays = events.filter((e) => e.type === 'spray' && dateSet.has(e.date)).length;
-    const avgThreat = filteredHistoricalData.length
-      ? (
-          filteredHistoricalData.reduce((acc, curr) => acc + curr.threat, 0) / filteredHistoricalData.length
-        ).toFixed(2)
-      : '0.00';
-    const stageBreakdown = SH_WALNUT_PHENOLOGY_BY_MONTH.map((row) => {
-      const stageData = filteredHistoricalData.filter((d) => {
-        const date = new Date(`${d.fullDate}T12:00:00Z`);
-        return growthStageFromDate(date) === row.stage;
-      });
-      const avgStageThreat = stageData.length
-        ? (stageData.reduce((acc, curr) => acc + curr.threat, 0) / stageData.length).toFixed(2)
-        : '0.00';
-      const stageDates = new Set(stageData.map((d) => d.fullDate));
-      const stageSprays = events.filter((e) => e.type === 'spray' && stageDates.has(e.date)).length;
-      const stageHighRiskDays = stageData.filter((d) => d.threat > JI_HIGH_RISK_THRESHOLD).length;
+    const avgOf = (pick: (day: { threat: number; stageThreat: number }) => number) =>
+      stagedDays.length
+        ? (stagedDays.reduce((acc, day) => acc + pick(day), 0) / stagedDays.length).toFixed(3)
+        : '0.000';
+    const sprayDates = new Set(events.filter((e) => e.type === 'spray').map((e) => e.date));
+    const tallies = tallyStages(stagedDays, sprayDates, JI_HIGH_RISK_THRESHOLD, riskView, budbreak, stagePin);
+    const stageBreakdown = tallies.map((row) => {
       const chip = BLIGHT_STAGE_CHIP[row.stage];
+      const rawAvg = row.weight > 0 ? (row.rawSum / row.weight).toFixed(3) : '0.000';
+      const stageAvg = row.weight > 0 ? (row.stageSum / row.weight).toFixed(3) : '0.000';
       return {
-        name: `${growthStageLabel(row.stage)} (${row.monthLabels})`,
+        name: row.name,
         stage: row.stage,
         color: chip.color,
         textColor: chip.textColor,
-        avgThreat: avgStageThreat,
-        sprays: stageSprays,
-        highRiskDays: stageHighRiskDays,
-        count: stageData.length,
+        avgThreat: riskView === 'tree' ? stageAvg : rawAvg,
+        rawAvg,
+        stageAvg,
+        sprays: row.sprays,
+        highRiskDays: row.highRiskDays,
+        count: Math.round(row.weight),
       };
     });
-    return { highRiskDays, totalSprays, avgThreat, stageBreakdown };
-  }, [filteredHistoricalData, events]);
+    return {
+      highRiskDays,
+      totalSprays,
+      avgThreat: avgOf(viewedThreat),
+      stageBreakdown,
+    };
+  }, [filteredHistoricalData, events, budbreak, riskView, stagePin]);
 
   const comparisonData = useMemo(() => {
     if (!compareWithPrevious || filteredHistoricalData.length === 0) return [];
@@ -369,11 +390,20 @@ export function useBlightModelSeries({
     () => computeSymptomOnsetSeries(historicalData),
     [historicalData]
   );
+  const stageSymptomOnsetByDate = useMemo(() => {
+    const staged = historicalData.map((day) => {
+      const extra = annotateTreeStage(day, budbreak, stagePin);
+      return { ...day, threat: extra.stageThreat };
+    });
+    return computeSymptomOnsetSeries(staged);
+  }, [historicalData, budbreak, stagePin]);
 
   const chartData = useMemo(() => {
     const base = filteredHistoricalData.map((d) => ({
       ...d,
+      ...annotateTreeStage(d, budbreak, stagePin),
       symptomOnset: symptomOnsetByDate.get(d.fullDate) ?? 0,
+      stageSymptomOnset: stageSymptomOnsetByDate.get(d.fullDate) ?? 0,
     }));
     if (!compareWithPrevious) return base;
     return base.map((d, i) => ({
@@ -382,23 +412,45 @@ export function useBlightModelSeries({
       prevChem: comparisonData[i]?.prevChem,
       prevBio: comparisonData[i]?.prevBio,
     }));
-  }, [filteredHistoricalData, comparisonData, compareWithPrevious, symptomOnsetByDate]);
+  }, [filteredHistoricalData, comparisonData, compareWithPrevious, symptomOnsetByDate, stageSymptomOnsetByDate, budbreak, stagePin]);
 
   const forecastSorted = useMemo(
-    () => [...forecastData].sort((a, b) => a.timestamp - b.timestamp),
-    [forecastData]
+    () =>
+      [...forecastData]
+        .map((day) => ({ ...day, ...annotateTreeStage(day, budbreak, stagePin) }))
+        .sort((a, b) => a.timestamp - b.timestamp),
+    [forecastData, budbreak, stagePin]
   );
-  const currentRisk = forecastSorted[0]?.threat || 0;
+  const viewedForecast = useMemo(
+    () => forecastSorted.map((day) => (riskView === 'tree' ? { ...day, threat: day.stageThreat } : day)),
+    [forecastSorted, riskView]
+  );
+  const rawRisk = forecastSorted[0]?.threat || 0;
+  const stageRisk = forecastSorted[0]?.stageThreat || 0;
+  const currentRisk = riskView === 'tree' ? stageRisk : rawRisk;
   const todayBand = bandFromRisk(currentRisk);
-  const sevenDayOutlook = useMemo(() => summarizeNext7Days(forecastSorted), [forecastSorted]);
+  const sevenDayOutlook = useMemo(() => summarizeNext7Days(viewedForecast), [viewedForecast]);
+  const todayStage: TreeStageReading = useMemo(
+    () =>
+      stagePin
+        ? pureStage(stagePin.stage, `Scouted ${growthStageLabel(stagePin.stage)}`)
+        : treeStageForDate(dateFromFullDate(todayStr), budbreak),
+    [todayStr, budbreak, stagePin]
+  );
+  const todaySiteNote = forecastSorted[0]?.betweenS3AndS4 ? forecastSorted[0].siteNote : null;
 
   const recentInfectionEvents = useMemo(() => {
     const cutoff = new Date(todayDate);
     cutoff.setDate(cutoff.getDate() - 21);
     const cutKey = `${cutoff.getFullYear()}-${String(cutoff.getMonth() + 1).padStart(2, '0')}-${String(cutoff.getDate()).padStart(2, '0')}`;
-    const window = allData.filter((d) => d.fullDate >= cutKey && d.fullDate <= todayStr);
+    const window = allData
+      .filter((d) => d.fullDate >= cutKey && d.fullDate <= todayStr)
+      .map((day) => {
+        const extra = annotateTreeStage(day, budbreak, stagePin);
+        return riskView === 'tree' ? { ...day, ...extra, threat: extra.stageThreat } : { ...day, ...extra };
+      });
     return detectInfectionEvents(window);
-  }, [allData, todayDate, todayStr]);
+  }, [allData, todayDate, todayStr, budbreak, riskView, stagePin]);
   const latestEvent = recentInfectionEvents[recentInfectionEvents.length - 1] ?? null;
   const currentWeather = forecastSorted[0] || { T: 0, RH: 0, R: 0, WD: 0 };
 
@@ -421,7 +473,11 @@ export function useBlightModelSeries({
     chartData,
     forecastSorted,
     currentRisk,
+    rawRisk,
+    stageRisk,
     todayBand,
+    todayStage,
+    todaySiteNote,
     sevenDayOutlook,
     recentInfectionEvents,
     latestEvent,

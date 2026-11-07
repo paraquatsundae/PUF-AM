@@ -3,13 +3,11 @@ import { Loader2, RefreshCw } from 'lucide-react';
 import { WALNUT_DISTRICTS } from '../../../src/constants';
 import { cn } from '../../../src/lib/utils';
 import {
-  calendarMonthLabelsForStage,
-  growthStageFromDate,
-  growthStageLabel,
   type GrowthStage,
 } from './blightModel';
 import type { WeatherSource } from '../../../src/lib/weatherService';
 import type { CalibrationParams } from './modelParameters';
+import type { TreeStageReading } from './treePhenology';
 import { BlightProductionSettingsPanel } from './BlightProductionSettingsPanel';
 import { BlightEngineSciencePanel } from './BlightEngineScience';
 
@@ -33,7 +31,7 @@ export function BlightPageHeader({
   setGrowthStage,
   scoutingStage,
   setScoutingStage,
-  todayDate,
+  todayStage,
   weatherSource,
   setWeatherSource,
   locationId,
@@ -58,7 +56,7 @@ export function BlightPageHeader({
   setGrowthStage: (s: GrowthStage) => void;
   scoutingStage: GrowthStage | null;
   setScoutingStage: (s: GrowthStage | null) => void;
-  todayDate: Date;
+  todayStage: TreeStageReading;
   weatherSource: WeatherSource;
   setWeatherSource: (s: WeatherSource) => void;
   locationId: string;
@@ -116,7 +114,7 @@ export function BlightPageHeader({
             <label className="flex flex-col gap-0.5 min-w-0">
               <span
                 className="text-[9px] font-bold text-slate-400 uppercase tracking-wide"
-                title="Locks every sandbox day to this stage (what-if). Forecast/Historical use the SH calendar."
+                title="Locks every sandbox day to this stage (what-if). Forecast and Historical follow bud burst."
               >
                 Growth stage (sandbox)
               </span>
@@ -137,23 +135,20 @@ export function BlightPageHeader({
               <div className="flex flex-col gap-0.5 min-w-0">
                 <span
                   className="text-[9px] font-bold text-slate-400 uppercase tracking-wide"
-                  title="Coarse WA / SH month schedule — not scouting-confirmed"
+                  title="From the bud-burst date. Neighbouring stages blend for 10 days."
                 >
-                  Calendar stage
+                  Tree stage
                 </span>
                 <div className="bg-slate-50 border border-slate-200 rounded-lg px-2.5 py-1.5 text-xs font-medium text-slate-700 min-w-[140px]">
-                  {growthStageLabel(growthStageFromDate(todayDate))}
-                  <span className="text-slate-400 font-normal">
-                    {' '}· {calendarMonthLabelsForStage(growthStageFromDate(todayDate))}
-                  </span>
+                  {todayStage.label}
                 </div>
               </div>
               <label className="flex flex-col gap-0.5 min-w-0">
                 <span
                   className="text-[9px] font-bold text-slate-400 uppercase tracking-wide"
-                  title="Optional: from today forward only. Past Historical days stay on the calendar. Not saved yet."
+                  title="Pins the host factor from today. Auto keeps the blend from bud burst."
                 >
-                  Scouted override
+                  Set stage
                 </span>
                 <select
                   value={scoutingStage ?? ''}
@@ -162,7 +157,7 @@ export function BlightPageHeader({
                   }
                   className="bg-white border border-slate-200 rounded-lg px-2.5 py-1.5 text-xs font-medium text-slate-700 focus:outline-none focus:ring-1 focus:ring-rose-400 min-w-[140px] max-w-[200px]"
                 >
-                  <option value="">Calendar only</option>
+                  <option value="">Auto</option>
                   <option value="dormant">Dormant</option>
                   <option value="bud_break">Bud break</option>
                   <option value="bloom">Bloom</option>

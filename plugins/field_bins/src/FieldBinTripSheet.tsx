@@ -344,6 +344,9 @@ export function FieldBinTripSheet({
           Unpin
         </button>
       )}
+      {!disabled && !unpinAsk ? (
+        <p className="mt-2 text-xs text-slate-500">Drag the bin on the map to set its place.</p>
+      ) : null}
       {showStatus && (
         <div className="mt-2 rounded-xl bg-slate-50 border border-slate-200 p-3 text-sm text-slate-700 space-y-1">
           <p>

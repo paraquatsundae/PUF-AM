@@ -100,8 +100,9 @@ export function BlightBudbreakPanel({
           <h2 className="text-sm font-bold text-slate-900">Budbreak date</h2>
           <p className="text-[11px] text-slate-500 leading-relaxed mt-0.5 max-w-xl">
             Opens Ji's {JI_INOCULUM_WINDOW_DAYS}-day primary-inoculum window (rain to{' '}
-            {formatWindowEnd(active)} mobilises overwintered bud inoculum). Chandler in the SW is
-            late-leafing — 1 October unless your own records say otherwise.
+            {formatWindowEnd(active)} mobilises overwintered bud inoculum) and starts the tree-stage
+            cycle on the charts. Chandler in the SW is late-leafing — 1 October unless your own
+            records say otherwise.
           </p>
         </div>
         {saving && (

@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { MapContainer, Marker, useMap, useMapEvents, ZoomControl } from 'react-leaflet';
 import { getBasemapPack, type BasemapPack } from '../../../src/lib/basemapPack';
 import { blocksToLeafletBounds } from '../../../src/lib/farmBounds';
@@ -69,13 +69,17 @@ function FrameWorkArea({
   selectedPaddockId: string | null;
 }) {
   const map = useMap();
+  const framedKey = useRef<string | null>(null);
 
   useEffect(() => {
+    const key = selectedPaddockId ?? '*';
+    if (framedKey.current === key) return;
     const chosen = selectedPaddockId
       ? blocks.filter((block) => block.id === selectedPaddockId)
       : blocks;
     const bounds = blocksToLeafletBounds(chosen.length > 0 ? chosen : blocks);
     if (!bounds) return;
+    framedKey.current = key;
     map.invalidateSize();
     map.fitBounds(bounds, { padding: [56, 56], maxZoom: 16, animate: false });
   }, [map, blocks, selectedPaddockId]);
@@ -85,15 +89,21 @@ function FrameWorkArea({
 
 function MapTaps({
   dropping,
+  ignoreClickRef,
   onPlace,
   onClearPin,
 }: {
   dropping: boolean;
+  ignoreClickRef: { current: boolean };
   onPlace: (lat: number, lng: number) => void;
   onClearPin: () => void;
 }) {
   useMapEvents({
     click(event) {
+      if (ignoreClickRef.current) {
+        ignoreClickRef.current = false;
+        return;
+      }
       if (dropping) onPlace(event.latlng.lat, event.latlng.lng);
       else onClearPin();
     },
@@ -109,7 +119,7 @@ function KeepPinAboveSheet({ pin }: { pin: InfrastructurePin | null }) {
     const point = map.latLngToContainerPoint([pin.lat, pin.lng]);
     const limit = map.getSize().y * 0.42;
     if (point.y > limit) map.panBy([0, point.y - limit], { animate: true });
-  }, [map, pin]);
+  }, [map, pin?.id, pin?.lat, pin?.lng]);
 
   return null;
 }
@@ -122,9 +132,11 @@ export function FieldBinMap({
   selectedPaddockId,
   selectedPinId,
   dropping,
+  canDrag,
   onSelectPaddock,
   onSelectPin,
   onPlace,
+  onMove,
   onClearPin,
 }: {
   farmId?: string;
@@ -133,13 +145,16 @@ export function FieldBinMap({
   selectedPaddockId: string | null;
   selectedPinId: string | null;
   dropping: boolean;
+  canDrag: boolean;
   onSelectPaddock: (id: string | null) => void;
   onSelectPin: (id: string) => void;
   onPlace: (lat: number, lng: number) => void;
+  onMove: (id: string, lat: number, lng: number) => void;
   onClearPin: () => void;
 }) {
   const [basemapPack, setBasemapPack] = useState<BasemapPack | null>(null);
   const [packReady, setPackReady] = useState(!farmId);
+  const ignoreMapClick = useRef(false);
   const bins = pins.filter((pin) => pin.type === 'field_bin');
   const selected = bins.find((pin) => pin.id === selectedPinId) ?? null;
   const center = useMemo(() => {
@@ -199,7 +214,7 @@ export function FieldBinMap({
       />
       <PaddockNameLayer blocks={blocks} />
       <FrameWorkArea blocks={blocks} selectedPaddockId={selectedPaddockId} />
-      <MapTaps dropping={dropping} onPlace={onPlace} onClearPin={onClearPin} />
+      <MapTaps dropping={dropping} ignoreClickRef={ignoreMapClick} onPlace={onPlace} onClearPin={onClearPin} />
       <KeepPinAboveSheet pin={selected} />
       {bins.map((pin) => (
         <Marker
@@ -207,9 +222,21 @@ export function FieldBinMap({
           position={[pin.lat, pin.lng]}
           icon={getPinDivIcon(pin, pin.id === selectedPinId)}
           zIndexOffset={pin.id === selectedPinId ? 800 : 0}
+          draggable={canDrag && !dropping}
           eventHandlers={{
             click: (event) => {
               L.DomEvent.stopPropagation(event.originalEvent);
+              onSelectPin(pin.id);
+            },
+            dragend: (event) => {
+              const marker = event.target;
+              if (!(marker instanceof L.Marker)) return;
+              const latlng = marker.getLatLng();
+              ignoreMapClick.current = true;
+              window.setTimeout(() => {
+                ignoreMapClick.current = false;
+              }, 300);
+              onMove(pin.id, latlng.lat, latlng.lng);
               onSelectPin(pin.id);
             },
           }}

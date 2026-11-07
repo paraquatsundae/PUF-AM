@@ -6,6 +6,7 @@ import {
   CartesianGrid,
   ComposedChart,
   Legend,
+  Line,
   ReferenceLine,
   ResponsiveContainer,
   Tooltip,
@@ -22,6 +23,8 @@ import type { DailyData } from './blightModel';
 import type { WeatherSource } from '../../../src/lib/weatherService';
 import type { BlightHistoricalStats } from './useBlightModelSeries';
 import { BlightChartTooltip } from './BlightChartTooltip';
+import { TreeStageToggle, type RiskView } from './TreeStageToggle';
+import type { TreeStageReading } from './treePhenology';
 
 export function BlightHistoricalTab({
   selectedSeason,
@@ -46,6 +49,10 @@ export function BlightHistoricalTab({
   chartRef,
   chartData,
   filteredHistoricalData,
+  riskView,
+  setRiskView,
+  todayStage,
+  todaySiteNote,
 }: {
   selectedSeason: string;
   setSelectedSeason: (s: string) => void;
@@ -67,8 +74,12 @@ export function BlightHistoricalTab({
   onExportPdf: () => void;
   isExporting: boolean;
   chartRef: React.RefObject<HTMLDivElement>;
-  chartData: DailyData[];
+  chartData: Array<DailyData & { stageThreat?: number; symptomOnset?: number; stageSymptomOnset?: number; prevThreat?: number }>;
   filteredHistoricalData: DailyData[];
+  riskView: RiskView;
+  setRiskView: (view: RiskView) => void;
+  todayStage: TreeStageReading;
+  todaySiteNote: string | null;
 }) {
   const handleExportPDF = onExportPdf;
   return (
@@ -260,7 +271,7 @@ export function BlightHistoricalTab({
                   <div>
                     <h2 className="text-xl font-bold text-slate-900">Historical blight pressure</h2>
                     <p className="text-sm text-slate-500 mt-1">
-                      Ji infection risk (red) for {timeRange === 'Custom' ? `${seasonMonthsList[customStartMonth]} - ${seasonMonthsList[customEndMonth]}` : `past ${timeRange}`} · Season {selectedSeason}. Amber = expected symptom window ({INCUBATION_MIN_DAYS}–{INCUBATION_MAX_DAYS} d incubation lag) — when to scout. Diary sprays are markers only.
+                      {riskView === 'tree' ? 'Tree-stage risk' : 'Raw Ji risk'} (red) for {timeRange === 'Custom' ? `${seasonMonthsList[customStartMonth]} - ${seasonMonthsList[customEndMonth]}` : `past ${timeRange}`} · Season {selectedSeason}. Dashed grey is the other view. Amber = expected symptom window ({INCUBATION_MIN_DAYS}–{INCUBATION_MAX_DAYS} d).
                     </p>
                   </div>
                   <div className="flex flex-wrap items-center gap-4">
@@ -293,14 +304,20 @@ export function BlightHistoricalTab({
 
                 {/* Stage-Aware Breakdown */}
                 <div className="mb-8">
-                  <h3 className="text-xs font-semibold text-slate-500 uppercase tracking-wider mb-4 flex items-center gap-2">
+                  <h3 className="text-xs font-semibold text-slate-500 uppercase tracking-wider mb-2 flex items-center gap-2">
                     <BookOpen className="w-4 h-4 text-emerald-500" />
-                    Risk by calendar phenology stage
+                    Risk through the tree cycle
                   </h3>
                   <p className="text-[11px] text-slate-500 mb-3">
-                    Same May–Aug dormant → Oct bloom schedule the model uses — not a separate harvest calendar.
+                    Stages start at bud burst and blend into the next one. A day on the boundary counts toward both averages. High-risk days stay with the stage that owns that day.
                   </p>
-                  <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-4">
+                  <TreeStageToggle
+                    view={riskView}
+                    onChange={setRiskView}
+                    reading={todayStage}
+                    siteNote={todaySiteNote}
+                  />
+                  <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-4 mt-4">
                     {historicalStats.stageBreakdown.map((stage) => (
                       <div key={stage.name} className="bg-white border border-slate-200 rounded-xl p-3 shadow-sm">
                         <div className={`text-[10px] font-bold uppercase tracking-tighter mb-2 px-2 py-0.5 rounded-full inline-block ${stage.color} ${stage.textColor}`}>
@@ -308,15 +325,19 @@ export function BlightHistoricalTab({
                         </div>
                         <div className="space-y-2">
                           <div className="flex justify-between items-center">
-                            <span className="text-[10px] text-slate-500">Avg Risk</span>
-                            <span className="text-xs font-semibold text-slate-900">{stage.avgThreat}</span>
+                            <span className="text-[10px] text-slate-500">Raw</span>
+                            <span className="text-xs font-semibold text-slate-900">{stage.rawAvg}</span>
+                          </div>
+                          <div className="flex justify-between items-center">
+                            <span className="text-[10px] text-slate-500">Tree stage</span>
+                            <span className="text-xs font-semibold text-slate-900">{stage.stageAvg}</span>
                           </div>
                           <div className="flex justify-between items-center">
                             <span className="text-[10px] text-slate-500">Sprays</span>
                             <span className="text-xs font-semibold text-blue-600">{stage.sprays}</span>
                           </div>
                           <div className="flex justify-between items-center">
-                            <span className="text-[10px] text-slate-500">Critical</span>
+                            <span className="text-[10px] text-slate-500">High-risk days</span>
                             <span className="text-xs font-semibold text-rose-600">{stage.highRiskDays}d</span>
                           </div>
                         </div>
@@ -351,16 +372,25 @@ export function BlightHistoricalTab({
                       
                       <Area 
                         type="monotone" 
-                        dataKey="threat" 
-                        name="Infection risk (Ji)" 
+                        dataKey={riskView === 'tree' ? 'stageThreat' : 'threat'}
+                        name={riskView === 'tree' ? 'With tree stage' : 'Raw infection risk'}
                         fill="#ef4444" 
                         fillOpacity={0.3} 
                         stroke="#ef4444" 
                         strokeWidth={1} 
                       />
+                      <Line
+                        type="monotone"
+                        dataKey={riskView === 'tree' ? 'threat' : 'stageThreat'}
+                        name={riskView === 'tree' ? 'Raw infection risk' : 'With tree stage'}
+                        stroke="#64748b"
+                        strokeWidth={1.25}
+                        strokeDasharray="5 4"
+                        dot={false}
+                      />
                       <Area
                         type="monotone"
-                        dataKey="symptomOnset"
+                        dataKey={riskView === 'tree' ? 'stageSymptomOnset' : 'symptomOnset'}
                         name={`Expected symptoms (+${INCUBATION_MIN_DAYS}–${INCUBATION_MAX_DAYS}d)`}
                         fill="#f59e0b"
                         fillOpacity={0.12}

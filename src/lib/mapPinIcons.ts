@@ -41,8 +41,10 @@ export function getPinDivIcon(pin: InfrastructurePin, selected = false): L.DivIc
     ? ' style="box-shadow:0 0 0 3px #fff, 0 0 0 6px #4f46e5"'
     : '';
 
+  const binLabel = pin.type === 'field_bin' ? (pin.name || 'Field bin').replace(/"/g, '') : '';
+  const binAttrs = binLabel ? ` role="button" aria-label="${binLabel}"` : '';
   return L.divIcon({
-    html: `<div class="w-8 h-8 rounded-full border-2 flex items-center justify-center shadow-md ${shell}"${selectedMark}>${svg}</div>
+    html: `<div${binAttrs} class="w-8 h-8 rounded-full border-2 flex items-center justify-center shadow-md ${shell}"${selectedMark}>${svg}</div>
              ${pin.status === 'active' ? `<div class="absolute -top-1 -right-1 w-3 h-3 bg-emerald-500 border-2 border-white rounded-full"></div>` :
                pin.status === 'warning' ? `<div class="absolute -top-1 -right-1 w-3 h-3 bg-amber-500 border-2 border-white rounded-full"></div>` :
                `<div class="absolute -top-1 -right-1 w-3 h-3 bg-slate-400 border-2 border-white rounded-full"></div>`}`,
