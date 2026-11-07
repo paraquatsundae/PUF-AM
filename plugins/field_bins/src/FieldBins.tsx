@@ -9,6 +9,7 @@ import { useFieldBinData } from '../../../src/hooks/useFieldBinData';
 import { useMapStore, type InfrastructurePin } from '../../../src/lib/mapStore';
 import { FieldBinChaserPage } from './FieldBinChaserPage';
 import { FieldBinHistoryPage } from './FieldBinHistoryPage';
+import { FieldBinLoadDiary } from './FieldBinLoadDiary';
 import { FieldBinMap } from './FieldBinMap';
 import { FieldBinModeSwitch, type FieldBinMode } from './FieldBinModeSwitch';
 import { FieldBinStatusSheet } from './FieldBinStatusSheet';
@@ -30,7 +31,7 @@ export function FieldBins() {
   const farmId = userData?.farmId;
   const canEdit = canWriteFarmData(userData?.role);
   const { blocks, pins, loadData, isLoaded, addPin, updatePin, removePin } = useMapStore();
-  const { settings, movements, stock, vehicleStock, writeSettings, commitTransfer, commitTruckLoad, clearHeld, setBinLevel, setBinMoisture } =
+  const { settings, movements, stock, vehicleStock, writeSettings, commitTransfer, commitTruckLoad, replaceMovement, removeMovement, clearHeld, setBinLevel, setBinMoisture } =
     useFieldBinData(farmId, canEdit);
   const [mode, setMode] = useState<FieldBinMode>('map');
   const [paddockId, setPaddockId] = useState<string | null>(null);
@@ -116,10 +117,10 @@ export function FieldBins() {
 
   const saveBin = (capacityT: number, cropLabel: string) => {
     if (!selectedPinId) return;
-    const bins = {
-      ...settings.bins,
-      [selectedPinId]: cropLabel ? { capacityT, cropLabel } : { capacityT },
-    };
+    const current = { ...settings.bins[selectedPinId], capacityT };
+    if (cropLabel) current.cropLabel = cropLabel;
+    else delete current.cropLabel;
+    const bins = { ...settings.bins, [selectedPinId]: current };
     void writeSettings({ ...settings, bins });
   };
 
@@ -137,10 +138,18 @@ export function FieldBins() {
 
   const selected = pins.find((pin) => pin.id === selectedPinId && pin.type === 'field_bin');
 
+  const setFillingFrom = (binId: string, blockId: string | null) => {
+    const current = { ...settings.bins[binId] };
+    if (blockId) current.fillingFrom = blockId;
+    else delete current.fillingFrom;
+    void writeSettings({ ...settings, bins: { ...settings.bins, [binId]: current } });
+  };
+
   if (mode === 'chaser') {
     return (
       <FieldBinChaserPage
         pins={pins}
+        blocks={blocks}
         settings={settings}
         stock={stock}
         vehicleStock={vehicleStock}
@@ -166,6 +175,7 @@ export function FieldBins() {
           updatePin(pinId, { name });
         }}
         onVehicles={(vehicles) => void writeSettings({ ...settings, vehicles })}
+        onFillingFrom={setFillingFrom}
       />
     );
   }
@@ -196,6 +206,22 @@ export function FieldBins() {
         onSetLevel={setBinLevel}
         onSetMoisture={setBinMoisture}
         onMove={moveBin}
+        onFillingFrom={setFillingFrom}
+      />
+    );
+  }
+
+  if (mode === 'loads') {
+    return (
+      <FieldBinLoadDiary
+        pins={pins}
+        blocks={blocks}
+        settings={settings}
+        movements={movements}
+        disabled={!canEdit}
+        onMode={setMode}
+        onUpdate={replaceMovement}
+        onUndo={removeMovement}
       />
     );
   }

@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { collection, doc, onSnapshot, setDoc } from 'firebase/firestore';
+import { collection, deleteDoc, doc, onSnapshot, setDoc } from 'firebase/firestore';
 import { db } from '../firebase';
 import { handleFirestoreError, OperationType } from '../lib/firestoreErrors';
 import { isWorkshopMode } from '../lib/workshopMode';
@@ -21,6 +21,7 @@ import {
   moistureChangeError,
   stockByBin,
   stockByVehicle,
+  withSourcePaddocks,
   type FieldBinMovement,
   type FieldBinSettings,
   type FieldBinVehicle,
@@ -177,7 +178,7 @@ export function useFieldBinData(farmId: string | undefined, canWrite = false) {
         ...(draft.direction === 'in' ? { moisture: draft.moisture } : {}),
         ...(planned.mixMoisture != null ? { mixMoisture: planned.mixMoisture } : {}),
         ...(draft.note?.trim() ? { note: draft.note.trim() } : {}),
-        lines: planned.lines,
+        lines: withSourcePaddocks(planned.lines, settings.bins),
       });
       return persistMovement(movement);
     },
@@ -212,14 +213,58 @@ export function useFieldBinData(farmId: string | undefined, canWrite = false) {
         vehicleId: vehicle.id,
         direction: 'out',
         ...(planned.mixMoisture != null ? { mixMoisture: planned.mixMoisture } : {}),
-        lines: planned.lines,
+        lines: withSourcePaddocks(planned.lines, settings.bins),
       });
-    return persistMovement(movement);
-  },
-  [persistMovement, settings, stock]
-);
+      return persistMovement(movement);
+    },
+    [persistMovement, settings, stock]
+  );
 
-const clearHeld = useCallback(
+  const replaceMovement = useCallback(
+    async (movement: FieldBinMovement) => {
+      const written = movementToWrite(movement);
+      const existing = movements.find((row) => row.id === written.id);
+      if (!existing || existing.clear || existing.setLevel || existing.setMoisture) {
+        return { ok: false as const, error: 'That load cannot be edited.' };
+      }
+      if (workshop) {
+        const next = parseFieldBinMovements(loadWorkshopFarm().fieldBinMovements).map((row) =>
+          row.id === written.id ? written : row,
+        );
+        if (!next.some((row) => row.id === written.id)) {
+          return { ok: false as const, error: 'That load is no longer on the record.' };
+        }
+        writeWorkshopFarm({ ...loadWorkshopFarm(), fieldBinMovements: next });
+        setMovements(next);
+        return { ok: true as const, movement: written };
+      }
+      if (!farmId) return { ok: false as const, error: 'No farm is open.' };
+      await setDoc(doc(db, 'farms', farmId, 'field_bin_movements', written.id), written);
+      return { ok: true as const, movement: written };
+    },
+    [farmId, movements, workshop],
+  );
+
+  const removeMovement = useCallback(
+    async (id: string) => {
+      const existing = movements.find((row) => row.id === id);
+      if (!existing || existing.clear || existing.setLevel || existing.setMoisture) {
+        return { ok: false as const, error: 'That load cannot be taken off the record.' };
+      }
+      if (workshop) {
+        const next = parseFieldBinMovements(loadWorkshopFarm().fieldBinMovements).filter((row) => row.id !== id);
+        writeWorkshopFarm({ ...loadWorkshopFarm(), fieldBinMovements: next });
+        setMovements(next);
+        return { ok: true as const };
+      }
+      if (!farmId) return { ok: false as const, error: 'No farm is open.' };
+      await deleteDoc(doc(db, 'farms', farmId, 'field_bin_movements', id));
+      return { ok: true as const };
+    },
+    [farmId, movements, workshop],
+  );
+
+  const clearHeld = useCallback(
   async (target: { kind: 'bin' | 'vehicle'; id: string }) => {
     if (target.kind === 'bin') {
       const held = stock[target.id];
@@ -300,6 +345,8 @@ const clearHeld = useCallback(
     writeSettings,
     commitTransfer,
     commitTruckLoad,
+    replaceMovement,
+    removeMovement,
     clearHeld,
     setBinLevel,
     setBinMoisture,

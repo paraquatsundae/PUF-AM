@@ -12,6 +12,7 @@ import {
   stockByBin,
   stockByVehicle,
   truckCapacityT,
+  withSourcePaddocks,
   type FieldBinMovement,
 } from '../shared/farm/fieldBinStock';
 
@@ -355,5 +356,27 @@ describe('field bin stock', () => {
   it('refuses a capacity smaller than the grain already in the bin', () => {
     expect(capacityChangeError(80, 50)).toMatch(/below/);
     expect(capacityChangeError(80, 100)).toBeNull();
+  });
+
+  it('stamps the current filling paddock onto a new line and leaves the old line alone', () => {
+    const settings = parseFieldBinSettings({
+      vehicles: [],
+      bins: { b1: { capacityT: 90, fillingFrom: 'pad-2' } },
+    });
+    expect(settings.bins.b1?.fillingFrom).toBe('pad-2');
+    const recorded = parseFieldBinMovement({
+      id: 'm1',
+      at: '2026-10-26T00:00:00.000Z',
+      vehicleId: 'c1',
+      direction: 'in',
+      moisture: 8.5,
+      lines: [{ binId: 'b1', percent: 100, base: 'load', tonnes: 20 }],
+    });
+    expect(recorded?.lines[0]?.sourcePaddockId).toBeUndefined();
+    const stamped = withSourcePaddocks(recorded?.lines ?? [], settings.bins);
+    expect(stamped[0]?.sourcePaddockId).toBe('pad-2');
+    expect(recorded?.lines[0]?.sourcePaddockId).toBeUndefined();
+    const kept = parseFieldBinMovement({ ...recorded, lines: stamped });
+    expect(kept?.lines[0]?.sourcePaddockId).toBe('pad-2');
   });
 });

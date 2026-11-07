@@ -16,6 +16,7 @@ import { FieldBinClearConfirm } from './FieldBinClearConfirm';
 import { FieldBinKeypad } from './FieldBinKeypad';
 import { FieldBinModeSwitch, type FieldBinMode } from './FieldBinModeSwitch';
 import { FieldBinSilo } from './FieldBinSilo';
+import { FieldBinPaddockSelect } from './FieldBinPaddockSelect';
 
 type HistoryPick = { kind: 'bin'; id: string } | { kind: 'paddock'; id: string | null };
 
@@ -53,6 +54,7 @@ export function FieldBinHistoryPage({
   onSetLevel,
   onSetMoisture,
   onMove,
+  onFillingFrom,
 }: {
   pins: InfrastructurePin[];
   blocks: OrchardBlock[];
@@ -66,6 +68,7 @@ export function FieldBinHistoryPage({
   onSetLevel: (binId: string, tonnes: number) => Promise<{ ok: boolean; error?: string }>;
   onSetMoisture: (binId: string, moisture: number) => Promise<{ ok: boolean; error?: string }>;
   onMove: (binId: string) => void;
+  onFillingFrom: (binId: string, blockId: string | null) => void;
 }) {
   const timeZone = Intl.DateTimeFormat().resolvedOptions().timeZone;
   const [pick, setPick] = useState<HistoryPick | null>(null);
@@ -204,6 +207,9 @@ export function FieldBinHistoryPage({
       <div className="flex-1 overflow-auto p-4 max-w-3xl space-y-6">
         <section className="space-y-2">
           <h2 className="text-sm font-semibold text-slate-800">Bins</h2>
+          <p className="text-xs text-slate-500">
+            Filling from is the paddock going into the bin now. Changing it leaves earlier loads as they were.
+          </p>
           {bins.length === 0 ? (
             <p className="text-sm text-slate-500">Drop a field bin on the map first.</p>
           ) : (
@@ -254,6 +260,14 @@ export function FieldBinHistoryPage({
                       }
                       onAskMove={() => onMove(pin.id)}
                     />
+                    <div className="mt-2">
+                      <FieldBinPaddockSelect
+                        blocks={blocks}
+                        value={record?.fillingFrom ?? null}
+                        disabled={disabled}
+                        onChange={(blockId) => onFillingFrom(pin.id, blockId)}
+                      />
+                    </div>
                   </li>
                 );
               })}
@@ -337,7 +351,14 @@ export function FieldBinHistoryPage({
                             : `${formatTonnes(tonnes)}${moist != null ? ` · ${formatMoisture(moist)}` : ''}`}
                         </p>
                         <p className="text-xs text-slate-500 mt-0.5">
-                          {movement.lines.map((line) => `${binName(line.binId)} ${formatTonnes(line.tonnes)}`).join(' · ')}
+                          {movement.lines
+                            .map((line) => {
+                              const from = line.sourcePaddockId
+                                ? blocks.find((block) => block.id === line.sourcePaddockId)?.name || 'Paddock removed'
+                                : '';
+                              return `${binName(line.binId)} ${formatTonnes(line.tonnes)}${from ? ` from ${from}` : ''}`;
+                            })
+                            .join(' · ')}
                         </p>
                         {load.alsoBinIds.length > 0 && (
                           <p className="text-xs text-slate-500 mt-0.5">With {load.alsoBinIds.map(binName).join(', ')}</p>

@@ -41,6 +41,8 @@ Track grain in and out of field bins (silos standing in a paddock). Chasers and 
 
 **Decision — 2026-10-31 (fine place):** A field bin already on the map can be dragged. That writes the same point the pin already used. Unpin is still how it leaves the map for a new paddock. The map frames the farm, or the paddock chosen in Working in, once. A later geometry refresh does not zoom back out. A bin moved on another device is applied when this device has no unsynced edit of that pin.
 
+**Decision — 2026-11-07 (loads):** Loads is the diary of truck and chaser trips, newest first. A load can be edited, or taken off the record entirely, and the bin and vehicle levels are replayed from what remains. Each bin has Filling from, the paddock grain is coming from now. That choice is copied onto the load when it is recorded. Changing it later does not rewrite earlier loads, so one bin can hold grain from more than one paddock.
+
 **Decision — 2026-10-26 (clear):** Each silo, truck, and chaser has a Clear button, and it asks before it empties anything. A silo clear is one outward movement that zeroes that bin; earlier loads stay in the history. A truck or chaser clear zeroes the tonnes replayed onto that vehicle and does not put grain back into a bin. A load still being entered on screen is cleared too.
 
 ## What v1 is
@@ -77,7 +79,7 @@ A field bin is treated as mixed. Grain added updates the average. Grain taken ou
 - Shrinking capacity below the current fill is refused.
 - Notes are the pin notes, shown again on the bin page.
 
-Paddock name on a bin is whichever paddock polygon contains the pin. A pin in none of them shows no paddock. The page’s “Working in” control only frames the map. It does not assign a paddock by hand.
+Paddock name on a bin is whichever paddock polygon contains the pin. A pin in none of them shows no paddock. The page’s “Working in” control only frames the map. It does not assign a paddock by hand. Filling from, on each bin, is separate: it is the paddock grain is coming from now, copied onto the next load, and earlier loads keep the paddock they were recorded with.
 
 ## A transfer
 

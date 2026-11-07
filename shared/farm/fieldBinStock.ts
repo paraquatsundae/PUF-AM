@@ -42,6 +42,11 @@ export type FieldBinRecord = {
   /** Set while this bin is off the map. The name lives here until it is placed again. */
   parkedName?: string;
   parkedNotes?: string;
+  /**
+   * Paddock this bin is being filled from right now. Changing it does not
+   * rewrite loads already recorded. Plans/FIELD_BINS_PLUGIN.md.
+   */
+  fillingFrom?: string;
 };
 
 /** Delivery moisture the truck blend aims at, and the cap on any one trailer. */
@@ -64,6 +69,8 @@ export type FieldBinMovementLine = {
   tonnes: number;
   /** Set when base is `trailer`: percent is of that trailer's capacity. */
   trailerId?: string;
+  /** Paddock the bin was being filled from when this line was recorded. */
+  sourcePaddockId?: string;
 };
 
 export type FieldBinMovement = {
@@ -197,14 +204,16 @@ export function parseFieldBinSettings(raw: unknown): FieldBinSettings {
       const rec = row as Partial<FieldBinRecord>;
       const capacityT = finiteIn(rec.capacityT, 0.001, TONNE_CAP);
       const parkedName = cleanLabel(rec.parkedName, 99);
-      if (capacityT == null && !parkedName) continue;
       const cropLabel = cleanLabel(rec.cropLabel, 40);
       const parkedNotes = cleanLabel(rec.parkedNotes, 1990);
+      const fillingFrom = cleanLabel(rec.fillingFrom, 80);
+      if (capacityT == null && !parkedName && !fillingFrom) continue;
       bins[pinId] = {
         ...(capacityT != null ? { capacityT: roundTonnes(capacityT) } : {}),
         ...(cropLabel ? { cropLabel } : {}),
         ...(parkedName ? { parkedName } : {}),
         ...(parkedName && parkedNotes ? { parkedNotes } : {}),
+        ...(fillingFrom ? { fillingFrom } : {}),
       };
     }
   }
@@ -237,12 +246,14 @@ function parseLine(raw: unknown, allowZero = false): FieldBinMovementLine | null
   if (line.base !== 'bin' && line.base !== 'load' && line.base !== 'trailer') return null;
   const trailerId = cleanLabel(line.trailerId, 80);
   if (line.base === 'trailer' && !trailerId) return null;
+  const sourcePaddockId = cleanLabel(line.sourcePaddockId, 80);
   return {
     binId,
     percent,
     base: line.base,
     tonnes: roundTonnes(tonnes),
     ...(trailerId ? { trailerId } : {}),
+    ...(sourcePaddockId ? { sourcePaddockId } : {}),
   };
 }
 
@@ -315,6 +326,18 @@ export function movementToWrite(movement: FieldBinMovement): FieldBinMovement {
   const parsed = parseFieldBinMovement(movement);
   if (!parsed) throw new Error('Movement is not valid.');
   return parsed;
+}
+
+/** Copy each bin's current filling paddock onto a new load. Older loads are left as they were. */
+export function withSourcePaddocks(
+  lines: FieldBinMovementLine[],
+  bins: Record<string, { fillingFrom?: string } | undefined>,
+): FieldBinMovementLine[] {
+  return lines.map((line) => {
+    const sourcePaddockId = cleanLabel(bins[line.binId]?.fillingFrom, 80);
+    if (!sourcePaddockId) return line;
+    return { ...line, sourcePaddockId };
+  });
 }
 
 /** Replay every movement. Later trips win on a tie by id. */

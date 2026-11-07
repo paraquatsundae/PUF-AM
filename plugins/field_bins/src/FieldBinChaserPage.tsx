@@ -7,10 +7,11 @@ import {
   type FieldBinVehicle,
 } from '../../../shared/farm/fieldBinStock';
 import { fieldBinPlaces } from '../../../shared/farm/fieldBinPlace';
-import type { InfrastructurePin } from '../../../src/lib/mapStore';
+import type { InfrastructurePin, OrchardBlock } from '../../../src/lib/mapStore';
 import { FieldBinClearConfirm } from './FieldBinClearConfirm';
 import { FieldBinKeypad } from './FieldBinKeypad';
 import { FieldBinModeSwitch, type FieldBinMode } from './FieldBinModeSwitch';
+import { FieldBinPaddockSelect } from './FieldBinPaddockSelect';
 
 const QUARTERS = [
   { label: '4/4', fraction: 1 },
@@ -23,6 +24,7 @@ type KeypadTarget = 'moisture' | 'tonnes' | 'capacity';
 
 export function FieldBinChaserPage({
   pins,
+  blocks,
   settings,
   stock,
   vehicleStock,
@@ -33,8 +35,10 @@ export function FieldBinChaserPage({
   onRename,
   onVehicles,
   onClearVehicle,
+  onFillingFrom,
 }: {
   pins: InfrastructurePin[];
+  blocks: OrchardBlock[];
   settings: FieldBinSettings;
   stock: Record<string, { tonnes: number; moisture: number | null }>;
   vehicleStock: Record<string, { tonnes: number; moisture: number | null }>;
@@ -49,6 +53,7 @@ export function FieldBinChaserPage({
   onRename: (pinId: string, name: string) => void;
   onVehicles: (vehicles: FieldBinVehicle[]) => void;
   onClearVehicle: (vehicleId: string) => Promise<{ ok: boolean; error?: string }>;
+  onFillingFrom: (binId: string, blockId: string | null) => void;
 }) {
   const chasers = settings.vehicles.filter((row) => row.kind === 'chaser');
   const bins = fieldBinPlaces(pins, settings);
@@ -309,6 +314,14 @@ export function FieldBinChaserPage({
                     return (
                       <div key={pin.id} className="min-h-[9rem] rounded-2xl bg-white border border-slate-200 shadow-sm flex flex-col overflow-hidden">
                         <BinName name={pin.name} disabled={disabled} onRename={(name) => onRename(pin.id, name)} />
+                        <div className="px-3 pb-1">
+                          <FieldBinPaddockSelect
+                            blocks={blocks}
+                            value={record?.fillingFrom ?? null}
+                            disabled={disabled}
+                            onChange={(blockId) => onFillingFrom(pin.id, blockId)}
+                          />
+                        </div>
                         <button
                           type="button"
                           disabled={disabled || busy}
