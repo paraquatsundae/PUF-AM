@@ -130,6 +130,10 @@ export function treeStageForDate(date: Date, budbreak: BudbreakDay): TreeStageRe
   return treeStageAtDay(daysSinceBudburst(date, budbreak));
 }
 
+export function autoStageFactor(date: Date, budbreak: BudbreakDay): number {
+  return treeStageForDate(date, budbreak).susceptibility;
+}
+
 export function pureStage(stage: GrowthStage, label?: string): TreeStageReading {
   const weights = EMPTY_WEIGHTS();
   weights[stage] = 1;

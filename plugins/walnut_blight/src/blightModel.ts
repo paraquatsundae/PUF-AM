@@ -75,8 +75,10 @@ export type BlightModelOptions = {
   /**
    * `calendar` (default): stage from each day's month — required for multi-month historical.
    * `fixed`: use the growthStage argument every day (sandbox what-ifs).
+   * `stageFactorForDay`, when set, replaces that multiplier. Sandbox Auto uses it for the bud-burst blend.
    */
   phenologyMode?: 'calendar' | 'fixed';
+  stageFactorForDay?: (date: Date) => number;
   /**
    * Optional scouting override (Forecast “from today” path).
    * When set with `phenologyMode: 'calendar'`, days on/after `scoutingEffectiveFrom`
@@ -399,7 +401,9 @@ export function runBlightModel(
       scoutingStage: options.scoutingStage,
       scoutingEffectiveFrom: options.scoutingEffectiveFrom,
     });
-    const stageFactor = stageSusceptibility(dayStage);
+    const stageFactor = options.stageFactorForDay
+      ? options.stageFactorForDay(currentDate)
+      : stageSusceptibility(dayStage);
     const sensitivityModifier = 0.85 / Math.max(0.1, calib.blightSensitivity);
 
     const dailyInfectionRate =

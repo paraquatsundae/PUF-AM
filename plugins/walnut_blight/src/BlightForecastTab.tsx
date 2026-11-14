@@ -1,4 +1,4 @@
-import React from 'react';
+import { useMemo } from 'react';
 import { AlertTriangle, Loader2 } from 'lucide-react';
 import {
   Area,
@@ -24,6 +24,7 @@ import {
   type InfectionEvent,
   type RiskBand,
   type SevenDayOutlook,
+  type ScoutWindow,
 } from './jiBlightBands';
 import { FORECAST_HORIZON_DAYS } from './blightSeason';
 import { growthStageLabel, type DailyData, type GrowthStage } from './blightModel';
@@ -31,6 +32,7 @@ import { growthStageLabel, type DailyData, type GrowthStage } from './blightMode
 type ForecastDay = DailyData & { isForecast?: boolean; isPersistence?: boolean };
 import type { WeatherSource } from '../../../src/lib/weatherService';
 import { BlightChartTooltip } from './BlightChartTooltip';
+import { attachScoutNotes, JI_CHECK_SPRAY_TITLE, JI_SCOUT_WINDOW_TITLE, ScoutWindowBands, ScoutWindowToggle, windowsForShade } from './ScoutWindowMarks';
 import { TreeStageToggle, type RiskView } from './TreeStageToggle';
 import type { TreeStageReading } from './treePhenology';
 
@@ -57,6 +59,11 @@ export function BlightForecastTab({
   scoutingStage,
   forecastData,
   forecastSorted,
+  showScoutWindows,
+  setShowScoutWindows,
+  showCheckSpray,
+  setShowCheckSpray,
+  scoutWindows,
   setWeatherSource,
   onRetryManual,
 }: {
@@ -82,10 +89,21 @@ export function BlightForecastTab({
   scoutingStage: GrowthStage | null;
   forecastData: ForecastDay[];
   forecastSorted: ForecastDay[];
+  showScoutWindows: boolean;
+  setShowScoutWindows: (next: boolean) => void;
+  showCheckSpray: boolean;
+  setShowCheckSpray: (next: boolean) => void;
+  scoutWindows: ScoutWindow[];
   setWeatherSource: (s: WeatherSource) => void;
   onRetryManual: () => void;
 }) {
   const handleCalculate = onRetryManual;
+  const scoutOnly = useMemo(() => windowsForShade(scoutWindows, 'scout'), [scoutWindows]);
+  const checkOnly = useMemo(() => windowsForShade(scoutWindows, 'check'), [scoutWindows]);
+  const plottedForecast = useMemo(() => {
+    const visible = [...(showScoutWindows ? scoutOnly : []), ...(showCheckSpray ? checkOnly : [])];
+    return visible.length > 0 ? attachScoutNotes(forecastSorted, visible) : forecastSorted;
+  }, [forecastSorted, scoutOnly, checkOnly, showScoutWindows, showCheckSpray]);
   return (
         <div className="space-y-6 animate-in fade-in duration-300">
           {/* A1 bands + A2 event + B1 seven-day outlook */}
@@ -241,12 +259,34 @@ export function BlightForecastTab({
                       {scoutingStage ? ` Pinned to scouted ${growthStageLabel(scoutingStage)} from today.` : ''}
                     </p>
                   </div>
-                  <TreeStageToggle
-                    view={riskView}
-                    onChange={setRiskView}
-                    reading={todayStage}
-                    siteNote={todaySiteNote}
-                  />
+                  <div className="flex flex-wrap items-start justify-between gap-3">
+                    <div className="flex-1 min-w-[16rem]">
+                      <TreeStageToggle
+                        view={riskView}
+                        onChange={setRiskView}
+                        reading={todayStage}
+                        siteNote={todaySiteNote}
+                      />
+                    </div>
+                    <div className="flex flex-col gap-2">
+                      <ScoutWindowToggle
+                        id="forecast-scout-windows"
+                        checked={showScoutWindows}
+                        onChange={setShowScoutWindows}
+                        title={JI_SCOUT_WINDOW_TITLE}
+                        empty={scoutOnly.length === 0}
+                      />
+                      <ScoutWindowToggle
+                        id="forecast-check-spray"
+                        label="Check spray"
+                        tone="check"
+                        checked={showCheckSpray}
+                        onChange={setShowCheckSpray}
+                        title={JI_CHECK_SPRAY_TITLE}
+                        empty={checkOnly.length === 0}
+                      />
+                    </div>
+                  </div>
                 </div>
                 
                 <div className="w-full h-[420px]">
@@ -270,7 +310,7 @@ export function BlightForecastTab({
                     </div>
                   ) : (
                   <ResponsiveContainer width="100%" height="100%">
-                    <ComposedChart data={forecastSorted} margin={{ top: 20, right: 20, bottom: 20, left: 0 }}>
+                    <ComposedChart data={plottedForecast} margin={{ top: 20, right: 20, bottom: 20, left: 0 }}>
                       <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="#e2e8f0" />
                       <XAxis 
                         dataKey="timestamp" 
@@ -288,8 +328,10 @@ export function BlightForecastTab({
                         tickLine={false}
                         tick={{ fill: '#64748b', fontSize: 12 }}
                       />
-                      <Tooltip content={<BlightChartTooltip />} />
+                      <Tooltip content={<BlightChartTooltip showScoutNote={showScoutWindows || showCheckSpray} />} />
                       <Legend verticalAlign="top" height={36} iconType="circle" />
+                      {showScoutWindows && <ScoutWindowBands windows={scoutOnly} variant="scout" />}
+                      {showCheckSpray && <ScoutWindowBands windows={checkOnly} variant="check" />}
                       <ReferenceLine
                         y={JI_WATCH_THRESHOLD}
                         stroke="#f59e0b"

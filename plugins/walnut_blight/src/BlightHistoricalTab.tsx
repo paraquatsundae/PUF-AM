@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useMemo } from 'react';
 import { Link } from 'react-router-dom';
 import { AlertTriangle, BookOpen, FileDown, History, Loader2 } from 'lucide-react';
 import {
@@ -18,11 +18,13 @@ import {
   INCUBATION_MAX_DAYS,
   INCUBATION_MIN_DAYS,
   JI_HIGH_RISK_THRESHOLD,
+  type ScoutWindow,
 } from './jiBlightBands';
 import type { DailyData } from './blightModel';
 import type { WeatherSource } from '../../../src/lib/weatherService';
 import type { BlightHistoricalStats } from './useBlightModelSeries';
 import { BlightChartTooltip } from './BlightChartTooltip';
+import { attachScoutNotes, JI_CHECK_SPRAY_TITLE, JI_SCOUT_WINDOW_TITLE, ScoutWindowBands, ScoutWindowToggle, windowsForShade } from './ScoutWindowMarks';
 import { TreeStageToggle, type RiskView } from './TreeStageToggle';
 import type { TreeStageReading } from './treePhenology';
 
@@ -53,6 +55,11 @@ export function BlightHistoricalTab({
   setRiskView,
   todayStage,
   todaySiteNote,
+  showScoutWindows,
+  setShowScoutWindows,
+  showCheckSpray,
+  setShowCheckSpray,
+  scoutWindows,
 }: {
   selectedSeason: string;
   setSelectedSeason: (s: string) => void;
@@ -80,8 +87,20 @@ export function BlightHistoricalTab({
   setRiskView: (view: RiskView) => void;
   todayStage: TreeStageReading;
   todaySiteNote: string | null;
+  showScoutWindows: boolean;
+  setShowScoutWindows: (next: boolean) => void;
+  showCheckSpray: boolean;
+  setShowCheckSpray: (next: boolean) => void;
+  scoutWindows: ScoutWindow[];
 }) {
   const handleExportPDF = onExportPdf;
+  const scoutOnly = useMemo(() => windowsForShade(scoutWindows, 'scout'), [scoutWindows]);
+  const checkOnly = useMemo(() => windowsForShade(scoutWindows, 'check'), [scoutWindows]);
+  const plottedHistory = useMemo(() => {
+    const sorted = [...chartData].sort((a, b) => a.timestamp - b.timestamp);
+    const visible = [...(showScoutWindows ? scoutOnly : []), ...(showCheckSpray ? checkOnly : [])];
+    return visible.length > 0 ? attachScoutNotes(sorted, visible) : sorted;
+  }, [chartData, scoutOnly, checkOnly, showScoutWindows, showCheckSpray]);
   return (
         <div className="space-y-6 animate-in fade-in duration-300">
           <p className="text-xs text-slate-500 flex items-center gap-1.5">
@@ -271,10 +290,26 @@ export function BlightHistoricalTab({
                   <div>
                     <h2 className="text-xl font-bold text-slate-900">Historical blight pressure</h2>
                     <p className="text-sm text-slate-500 mt-1">
-                      {riskView === 'tree' ? 'Tree-stage risk' : 'Raw Ji risk'} (red) for {timeRange === 'Custom' ? `${seasonMonthsList[customStartMonth]} - ${seasonMonthsList[customEndMonth]}` : `past ${timeRange}`} · Season {selectedSeason}. Dashed grey is the other view. Amber = expected symptom window ({INCUBATION_MIN_DAYS}–{INCUBATION_MAX_DAYS} d).
+                      {riskView === 'tree' ? 'Tree-stage risk' : 'Raw Ji risk'} (red) for {timeRange === 'Custom' ? `${seasonMonthsList[customStartMonth]} - ${seasonMonthsList[customEndMonth]}` : `past ${timeRange}`} · Season {selectedSeason}. Dashed grey is the other view. Amber line = symptom pressure ({INCUBATION_MIN_DAYS}–{INCUBATION_MAX_DAYS} d). Hazard stripes are scout days; fluoro green is a spray check.
                     </p>
                   </div>
                   <div className="flex flex-wrap items-center gap-4">
+                    <ScoutWindowToggle
+                      id="historical-scout-windows"
+                      checked={showScoutWindows}
+                      onChange={setShowScoutWindows}
+                      title={JI_SCOUT_WINDOW_TITLE}
+                      empty={scoutOnly.length === 0}
+                    />
+                    <ScoutWindowToggle
+                      id="historical-check-spray"
+                      label="Check spray"
+                      tone="check"
+                      checked={showCheckSpray}
+                      onChange={setShowCheckSpray}
+                      title={JI_CHECK_SPRAY_TITLE}
+                      empty={checkOnly.length === 0}
+                    />
                     <div className="flex items-center gap-2 bg-slate-100 px-3 py-1.5 rounded-lg flex-1 sm:flex-none justify-center sm:justify-start">
                       <input 
                         type="checkbox" 
@@ -348,7 +383,7 @@ export function BlightHistoricalTab({
                 
                 <div className="w-full h-[400px]" ref={chartRef}>
                   <ResponsiveContainer width="100%" height="100%">
-                    <ComposedChart data={[...chartData].sort((a, b) => a.timestamp - b.timestamp)} margin={{ top: 20, right: 20, bottom: 20, left: 0 }}>
+                    <ComposedChart data={plottedHistory} margin={{ top: 20, right: 20, bottom: 20, left: 0 }}>
                       <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="#e2e8f0" />
                       <XAxis 
                         dataKey="timestamp" 
@@ -367,9 +402,11 @@ export function BlightHistoricalTab({
                         tickLine={false} 
                         tick={{ fill: '#64748b', fontSize: 12 }} 
                       />
-                      <Tooltip content={<BlightChartTooltip />} />
+                      <Tooltip content={<BlightChartTooltip showScoutNote={showScoutWindows || showCheckSpray} />} />
                       <Legend verticalAlign="top" height={36} iconType="circle" />
-                      
+                      {showScoutWindows && <ScoutWindowBands windows={scoutOnly} variant="scout" />}
+                      {showCheckSpray && <ScoutWindowBands windows={checkOnly} variant="check" />}
+
                       <Area 
                         type="monotone" 
                         dataKey={riskView === 'tree' ? 'stageThreat' : 'threat'}

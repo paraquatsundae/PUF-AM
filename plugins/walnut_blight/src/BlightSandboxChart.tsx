@@ -14,9 +14,11 @@ import {
 } from 'recharts';
 import { SandboxMatrix } from './SandboxMatrix';
 import { filterSandboxScenarioDays, getCurrentSeasonStr, type BlightTimeRange } from './blightSeason';
+import { sandboxScoutThresholdForView, scoutWindowsFromSeries } from './jiBlightBands';
 import type { DailyData, SprayType } from './blightModel';
 import type { SandboxScenario } from './useBlightSandbox';
 import { BlightChartTooltip } from './BlightChartTooltip';
+import { attachScoutNotes, SANDBOX_CHECK_SPRAY_TITLE, SANDBOX_SCOUT_WINDOW_TITLE, ScoutWindowBands, ScoutWindowToggle, windowsForShade } from './ScoutWindowMarks';
 
 export function BlightSandboxChart({
   sandboxView,
@@ -34,6 +36,10 @@ export function BlightSandboxChart({
   customEndMonth,
   sandboxUseSecondaryLatency,
   sandboxShowEfficacyLines,
+  showScoutWindows,
+  setShowScoutWindows,
+  showCheckSpray,
+  setShowCheckSpray,
   activeScenario,
   historicalStats,
   sandboxHistoricalStats,
@@ -56,6 +62,10 @@ export function BlightSandboxChart({
   customEndMonth: number;
   sandboxUseSecondaryLatency: boolean;
   sandboxShowEfficacyLines: boolean;
+  showScoutWindows: boolean;
+  setShowScoutWindows: (next: boolean) => void;
+  showCheckSpray: boolean;
+  setShowCheckSpray: (next: boolean) => void;
   activeScenario: SandboxScenario;
   historicalStats: { highRiskDays: number; totalSprays: number; avgThreat: string };
   sandboxHistoricalStats: Record<string, { highRiskDays: number; totalSprays: number; avgThreat: string }>;
@@ -139,6 +149,34 @@ export function BlightSandboxChart({
 
   const windowDates = React.useMemo(() => new Set(plottedRows.map((row) => row.fullDate)), [plottedRows]);
 
+  const scoutWindows = React.useMemo(() => {
+    // Unsprayed baseline, not the scenario line. A program that pulls threat
+    // down should still leave the days you walk to see whether it held.
+    if (allData.length === 0 || activeScenarioData.length === 0) return [];
+    const visible = [...activeScenarioData].sort((a, b) => a.fullDate.localeCompare(b.fullDate));
+    const sprayDates = new Set<string>(Object.keys(activeScenario?.sprays ?? {}));
+    for (const day of sandboxScenariosData[activeScenarioId] || []) {
+      if (day.isSprayDay) sprayDates.add(day.fullDate);
+    }
+    return scoutWindowsFromSeries(allData, {
+      threshold: sandboxScoutThresholdForView(allData, visible[0].fullDate, visible[visible.length - 1].fullDate),
+      viewStart: visible[0].fullDate,
+      viewEnd: visible[visible.length - 1].fullDate,
+      sprayDates,
+    });
+  }, [allData, activeScenarioData, activeScenario, sandboxScenariosData, activeScenarioId]);
+
+  const scoutOnly = React.useMemo(() => windowsForShade(scoutWindows, 'scout'), [scoutWindows]);
+  const checkOnly = React.useMemo(() => windowsForShade(scoutWindows, 'check'), [scoutWindows]);
+  const notedWindows = React.useMemo(
+    () => [...(showScoutWindows ? scoutOnly : []), ...(showCheckSpray ? checkOnly : [])],
+    [scoutOnly, checkOnly, showScoutWindows, showCheckSpray],
+  );
+  const notedBaseline = React.useMemo(
+    () => (notedWindows.length > 0 ? attachScoutNotes(baselineData, notedWindows) : baselineData),
+    [baselineData, notedWindows],
+  );
+
   return (
             <div className="lg:col-span-8">
               <div className="bg-white rounded-xl shadow-sm border border-slate-200 p-6">
@@ -160,6 +198,22 @@ export function BlightSandboxChart({
                         </div>
                       )
                     ))}
+                    <ScoutWindowToggle
+                      id="sandbox-scout-windows"
+                      checked={showScoutWindows}
+                      onChange={setShowScoutWindows}
+                      title={SANDBOX_SCOUT_WINDOW_TITLE}
+                      empty={scoutOnly.length === 0}
+                    />
+                    <ScoutWindowToggle
+                      id="sandbox-check-spray"
+                      label="Check spray"
+                      tone="check"
+                      checked={showCheckSpray}
+                      onChange={setShowCheckSpray}
+                      title={SANDBOX_CHECK_SPRAY_TITLE}
+                      empty={checkOnly.length === 0}
+                    />
                     <div className="h-4 w-px bg-slate-200 mx-1"></div>
                     <div className="flex items-center gap-2">
                       <div className="w-3 h-px bg-slate-400 border-t border-dashed border-slate-400 rotate-90"></div>
@@ -208,12 +262,14 @@ export function BlightSandboxChart({
                         one date's threat under another's — and the threshold
                         line would appear and vanish with the scenario.
                       */}
-                      <Tooltip content={<BlightChartTooltip />} axisId="baseline" />
+                      <Tooltip content={<BlightChartTooltip showScoutNote={showScoutWindows || showCheckSpray} />} axisId="baseline" />
+                      {showScoutWindows && <ScoutWindowBands windows={scoutOnly} variant="scout" xAxisId="baseline" />}
+                      {showCheckSpray && <ScoutWindowBands windows={checkOnly} variant="check" xAxisId="baseline" />}
                       <ReferenceLine y={1.0} xAxisId="baseline" ifOverflow="hidden" stroke="#ef4444" strokeDasharray="3 3" label={{ position: 'insideTopLeft', value: 'Critical Threshold', fill: '#ef4444', fontSize: 10 }} />
                       
                         <Line 
                           type="monotone" 
-                          data={baselineData} 
+                          data={notedBaseline} 
                           dataKey="threat" 
                           xAxisId="baseline"
                           name="Baseline Threat" 
@@ -234,12 +290,15 @@ export function BlightSandboxChart({
                             customStartMonth,
                             customEndMonth,
                           });
+                          const notedScenario = notedWindows.length > 0
+                            ? attachScoutNotes(filteredData, notedWindows)
+                            : filteredData;
 
                         return (
                           <React.Fragment key={s.id}>
                             <Line 
                               type="monotone" 
-                              data={filteredData} 
+                              data={notedScenario} 
                               dataKey="threat" 
                               xAxisId="baseline"
                               name={s.name} 
@@ -255,7 +314,7 @@ export function BlightSandboxChart({
                                   <>
                                     <Line
                                       type="monotone"
-                                      data={filteredData}
+                                      data={notedScenario}
                                       dataKey="chem"
                                       xAxisId="baseline"
                                       name="Chemical efficacy (hyp.)"
@@ -266,7 +325,7 @@ export function BlightSandboxChart({
                                     />
                                     <Line
                                       type="monotone"
-                                      data={filteredData}
+                                      data={notedScenario}
                                       dataKey="bio"
                                       xAxisId="baseline"
                                       name="Biological efficacy (hyp.)"
@@ -281,7 +340,7 @@ export function BlightSandboxChart({
                                   <>
                                     <Area
                                       type="monotone"
-                                      data={filteredData}
+                                      data={notedScenario}
                                       dataKey="latentThreat"
                                       xAxisId="baseline"
                                       name="Incubating (exp.)"

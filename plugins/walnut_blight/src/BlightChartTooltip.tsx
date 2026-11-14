@@ -5,6 +5,7 @@ export function BlightChartTooltip({
   active,
   payload,
   label,
+  showScoutNote,
 }: {
   active?: boolean;
   payload?: Array<{
@@ -17,6 +18,7 @@ export function BlightChartTooltip({
     payload?: Record<string, unknown>;
   }>;
   label?: string | number;
+  showScoutNote?: boolean;
 }) {
   if (!active || !payload?.length) return null;
 
@@ -34,8 +36,13 @@ export function BlightChartTooltip({
         stageSusceptibility?: number;
         siteNote?: string | null;
         betweenS3AndS4?: boolean;
+        scoutNote?: string;
       }
     | undefined;
+
+  const scoutNote = payload
+    .map((entry) => (entry.payload as { scoutNote?: string } | undefined)?.scoutNote)
+    .find((note): note is string => Boolean(note));
 
   const dateLabel =
     typeof label === 'number' && Number.isFinite(label)
@@ -78,6 +85,9 @@ export function BlightChartTooltip({
       )}
       {row?.betweenS3AndS4 && row.siteNote && (
         <p className="text-amber-800 mb-2 leading-snug">{row.siteNote}</p>
+      )}
+      {showScoutNote && scoutNote && (
+        <p className="text-amber-800 mb-2 leading-snug">{scoutNote}</p>
       )}
       <div className="space-y-1">
         {payload.map((entry) => (

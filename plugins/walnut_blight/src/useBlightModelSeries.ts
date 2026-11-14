@@ -12,13 +12,15 @@ import {
   type WeatherData,
 } from './blightModel';
 import { runJiBlightSeries } from './runJiBlightSeries';
-import { kFromInoculumLevel, resolveBudbreak } from '../../../shared/weather/jiBlightModel';
+import { kFromInoculumLevel, resolveBudbreak, type BudbreakDay } from '../../../shared/weather/jiBlightModel';
 import {
   bandFromRisk,
   computeSymptomOnsetSeries,
   detectInfectionEvents,
   JI_HIGH_RISK_THRESHOLD,
+  scoutWindowsFromSeries,
   summarizeNext7Days,
+  type ScoutWindow,
 } from './jiBlightBands';
 import {
   addDaysIso,
@@ -29,7 +31,7 @@ import {
   type BlightTimeRange,
 } from './blightSeason';
 import { spraysForSandboxScenario, type SandboxScenario } from './useBlightSandbox';
-import { annotateTreeStage, dateFromFullDate, pureStage, tallyStages, treeStageForDate, type TreeStageReading } from './treePhenology';
+import { annotateTreeStage, autoStageFactor, dateFromFullDate, pureStage, tallyStages, treeStageForDate, type TreeStageReading } from './treePhenology';
 import type { RiskView } from './TreeStageToggle';
 
 export type BlightStageBreakdown = {
@@ -44,6 +46,19 @@ export type BlightStageBreakdown = {
   highRiskDays: number;
   count: number;
 };
+
+function withViewedThreat(
+  series: DailyData[],
+  riskView: RiskView,
+  budbreak: BudbreakDay,
+  stagePin: { stage: GrowthStage; fromDate: string } | null,
+): DailyData[] {
+  if (riskView !== 'tree') return series;
+  return series.map((day) => {
+    const extra = annotateTreeStage(day, budbreak, stagePin);
+    return { ...day, threat: extra.stageThreat };
+  });
+}
 
 export type BlightHistoricalStats = {
   highRiskDays: number;
@@ -86,7 +101,7 @@ export function useBlightModelSeries({
   todayStr: string;
   selectedBlockId: string | null;
   blocks: { id: string; treeHeight?: number; canopyWidth?: number; rowSpacing?: number }[];
-  debouncedParams: { growthStage: GrowthStage; calib: CalibrationParams };
+  debouncedParams: { growthStage: GrowthStage | 'auto'; calib: CalibrationParams };
   irrigationEvents: Record<string, number>;
   sprayEvents: Record<string, { type: SprayType; method: ApplicationMethod }>;
   irrigationSystemType: 'micro' | 'surface_drip' | 'sub_surface' | 'flood' | undefined;
@@ -144,7 +159,7 @@ export function useBlightModelSeries({
       return runBlightModel(
         startDate,
         endDate,
-        debouncedParams.growthStage,
+        debouncedParams.growthStage === 'auto' ? 'bloom' : debouncedParams.growthStage,
         {},
         weatherData,
         irrigationEvents,
@@ -158,7 +173,10 @@ export function useBlightModelSeries({
         },
         {
           includeProtection: false,
-          phenologyMode: 'calendar',
+          phenologyMode: 'fixed',
+          ...(debouncedParams.growthStage === 'auto'
+            ? { stageFactorForDay: (date: Date) => autoStageFactor(date, budbreak) }
+            : {}),
           useCanopyMicroclimate: canopy.useCanopyMicroclimate,
         }
       );
@@ -180,6 +198,7 @@ export function useBlightModelSeries({
     selectedBlockId,
     blocks,
     debouncedParams,
+    budbreak,
     irrigationEvents,
     irrigationSystemType,
   ]);
@@ -249,7 +268,7 @@ export function useBlightModelSeries({
       results[scenario.id] = runBlightModel(
         startDate,
         endDate,
-        debouncedParams.growthStage,
+        debouncedParams.growthStage === 'auto' ? 'bloom' : debouncedParams.growthStage,
         combinedSprays,
         weatherData,
         combinedIrrigation,
@@ -264,6 +283,9 @@ export function useBlightModelSeries({
         {
           includeProtection: true,
           phenologyMode: 'fixed',
+          ...(debouncedParams.growthStage === 'auto'
+            ? { stageFactorForDay: (date: Date) => autoStageFactor(date, budbreak) }
+            : {}),
           useCanopyMicroclimate: canopy.useCanopyMicroclimate,
           useSecondaryLatency: sandboxUseSecondaryLatency,
         }
@@ -272,6 +294,7 @@ export function useBlightModelSeries({
     return results;
   }, [
     debouncedParams,
+    budbreak,
     sprayEvents,
     irrigationEvents,
     irrigationSystemType,
@@ -439,6 +462,30 @@ export function useBlightModelSeries({
   );
   const todaySiteNote = forecastSorted[0]?.betweenS3AndS4 ? forecastSorted[0].siteNote : null;
 
+  const sprayDates = useMemo(
+    () => events.filter((event) => event.type === 'spray').map((event) => event.date),
+    [events],
+  );
+
+  const forecastScoutWindows = useMemo((): ScoutWindow[] => {
+    if (forecastSorted.length === 0) return [];
+    return scoutWindowsFromSeries(withViewedThreat(allData, riskView, budbreak, stagePin), {
+      viewStart: forecastSorted[0].fullDate,
+      viewEnd: forecastSorted[forecastSorted.length - 1].fullDate,
+      sprayDates,
+    });
+  }, [allData, forecastSorted, riskView, budbreak, stagePin, sprayDates]);
+
+  const historicalScoutWindows = useMemo((): ScoutWindow[] => {
+    if (filteredHistoricalData.length === 0) return [];
+    const dates = [...filteredHistoricalData].sort((a, b) => a.fullDate.localeCompare(b.fullDate));
+    return scoutWindowsFromSeries(withViewedThreat(historicalData, riskView, budbreak, stagePin), {
+      viewStart: dates[0].fullDate,
+      viewEnd: dates[dates.length - 1].fullDate,
+      sprayDates,
+    });
+  }, [historicalData, filteredHistoricalData, riskView, budbreak, stagePin, sprayDates]);
+
   const recentInfectionEvents = useMemo(() => {
     const cutoff = new Date(todayDate);
     cutoff.setDate(cutoff.getDate() - 21);
@@ -482,5 +529,7 @@ export function useBlightModelSeries({
     recentInfectionEvents,
     latestEvent,
     currentWeather,
+    forecastScoutWindows,
+    historicalScoutWindows,
   };
 }

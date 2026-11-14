@@ -6,6 +6,11 @@ import {
   summarizeNext7Days,
   computeSymptomOnsetSeries,
   symptomWindowForEvent,
+  scoutWindowsFromSeries,
+  sandboxScoutThreshold,
+  sandboxScoutThresholdForView,
+  scoutNoteForDate,
+  scoutWindowLabel,
   INCUBATION_MIN_DAYS,
   INCUBATION_MAX_DAYS,
   JI_WATCH_THRESHOLD,
@@ -126,6 +131,130 @@ describe('symptomWindowForEvent', () => {
     expect(w.startDate).toBe('2025-10-16'); // +15
     expect(w.endDate).toBe('2025-10-24'); // +21
     expect(w.peakDate).toBe('2025-10-20'); // +18 (midpoint)
+  });
+});
+
+function span(startIso: string, count: number, threatOn: Record<string, number> = {}): DailyData[] {
+  const [y, m, d] = startIso.split('-').map(Number);
+  const out: DailyData[] = [];
+  for (let i = 0; i < count; i++) {
+    const dt = new Date(y, m - 1, d + i);
+    const iso = `${dt.getFullYear()}-${String(dt.getMonth() + 1).padStart(2, '0')}-${String(dt.getDate()).padStart(2, '0')}`;
+    out.push(day(iso, threatOn[iso] ?? 0));
+  }
+  return out;
+}
+
+describe('scoutWindowsFromSeries', () => {
+  it('shades the 15–21 day symptom window after an infection spell', () => {
+    const series = span('2025-10-01', 40, { '2025-10-01': ACTION });
+    const windows = scoutWindowsFromSeries(series);
+    expect(windows).toHaveLength(1);
+    expect(windows[0].startDate).toBe('2025-10-16');
+    expect(windows[0].endDate).toBe('2025-10-22');
+    expect(windows[0].band).toBe('action');
+    expect(windows[0].checkSpray).toBe(false);
+    expect(windows[0].startTs).toBe(series.find((d) => d.fullDate === '2025-10-16')?.timestamp);
+    expect(scoutWindowLabel(windows[0])).toBe('Scout');
+    expect(scoutNoteForDate('2025-10-16', windows)).toMatch(/scout for lesions/i);
+    expect(scoutNoteForDate('2025-10-15', windows)).toBeNull();
+  });
+
+  it('merges overlapping spells and keeps the worse band', () => {
+    const series = span('2025-10-01', 45, {
+      '2025-10-01': WATCH,
+      '2025-10-02': WATCH,
+      '2025-10-08': ACTION,
+    });
+    const windows = scoutWindowsFromSeries(series);
+    expect(windows).toHaveLength(1);
+    expect(windows[0].startDate).toBe('2025-10-16');
+    expect(windows[0].endDate).toBe('2025-10-29');
+    expect(windows[0].band).toBe('action');
+    expect(windows[0].eventCount).toBe(2);
+  });
+
+  it('marks a window Check spray when a spray covered the infection', () => {
+    const series = span('2025-10-01', 40, { '2025-10-03': ACTION });
+    const covered = scoutWindowsFromSeries(series, { sprayDates: ['2025-09-25'] });
+    expect(covered[0].checkSpray).toBe(true);
+    expect(scoutWindowLabel(covered[0])).toBe('Check');
+    expect(scoutNoteForDate('2025-10-18', covered)).toMatch(/spray held/i);
+
+    const tooEarly = scoutWindowsFromSeries(series, { sprayDates: ['2025-09-01'] });
+    expect(tooEarly[0].checkSpray).toBe(false);
+
+    const duringSpell = scoutWindowsFromSeries(series, { sprayDates: ['2025-10-03'] });
+    expect(duringSpell[0].checkSpray).toBe(true);
+  });
+
+  it('keeps a sprayed spell separate when its window overlaps an uncovered one', () => {
+    const series = span('2025-10-01', 50, {
+      '2025-10-10': ACTION,
+      '2025-10-16': ACTION,
+    });
+    const windows = scoutWindowsFromSeries(series, { sprayDates: ['2025-09-27'] });
+    const covered = windows.filter((w) => w.checkSpray);
+    const open = windows.filter((w) => !w.checkSpray);
+    expect(covered).toHaveLength(1);
+    expect(open).toHaveLength(1);
+    expect(covered[0].startDate).toBe('2025-10-25');
+    expect(covered[0].endDate).toBe('2025-10-31');
+    expect(open[0].startDate).toBe('2025-10-31');
+    expect(open[0].endDate).toBe('2025-11-06');
+    expect(scoutNoteForDate('2025-10-31', windows)).toMatch(/overlap/i);
+  });
+
+  it('clips windows to the chart and drops ones that miss it', () => {
+    const series = span('2025-10-01', 40, { '2025-10-01': ACTION });
+    const clipped = scoutWindowsFromSeries(series, {
+      viewStart: '2025-10-20',
+      viewEnd: '2025-10-28',
+    });
+    expect(clipped).toHaveLength(1);
+    expect(clipped[0].startDate).toBe('2025-10-20');
+    expect(clipped[0].endDate).toBe('2025-10-22');
+
+    const missed = scoutWindowsFromSeries(series, {
+      viewStart: '2025-11-01',
+      viewEnd: '2025-11-10',
+    });
+    expect(missed).toHaveLength(0);
+
+    const oneDay = scoutWindowsFromSeries(series, {
+      viewStart: '2025-10-18',
+      viewEnd: '2025-10-18',
+    });
+    expect(oneDay[0].startDate).toBe('2025-10-18');
+    expect(oneDay[0].endDate).toBe('2025-10-18');
+    expect(oneDay[0].endTs).toBeGreaterThan(oneDay[0].startTs);
+  });
+
+  it('opens sandbox windows on the crest of the unsprayed index', () => {
+    const series = span('2025-10-01', 40, { '2025-10-02': 0.1, '2025-10-04': 0.2 });
+    expect(sandboxScoutThreshold(series)).toBeCloseTo(0.14);
+    const sandbox = scoutWindowsFromSeries(series, { threshold: sandboxScoutThreshold(series) });
+    expect(sandbox).toHaveLength(1);
+    expect(sandbox[0].startDate).toBe('2025-10-19');
+    // Both days clear the Ji watch line, so their symptom windows merge.
+    const ji = scoutWindowsFromSeries(series);
+    expect(ji).toHaveLength(1);
+    expect(ji[0].startDate).toBe('2025-10-17');
+    expect(ji[0].eventCount).toBe(2);
+  });
+
+  it('does not let an older sandbox peak hide the season on screen', () => {
+    const series = span('2024-10-01', 40, { '2024-10-04': 1 });
+    series.push(...span('2025-10-01', 40, { '2025-10-04': 0.2 }));
+    const threshold = sandboxScoutThresholdForView(series, '2025-10-01', '2025-11-09');
+    expect(threshold).toBeCloseTo(0.14);
+    const windows = scoutWindowsFromSeries(series, {
+      threshold,
+      viewStart: '2025-10-01',
+      viewEnd: '2025-11-09',
+    });
+    expect(windows).toHaveLength(1);
+    expect(windows[0].startDate).toBe('2025-10-19');
   });
 });
 

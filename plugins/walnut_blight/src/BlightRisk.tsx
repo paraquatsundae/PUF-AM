@@ -45,6 +45,8 @@ export function BlightRisk() {
   const [customStartMonth, setCustomStartMonth] = useState(0);
   const [customEndMonth, setCustomEndMonth] = useState(11);
   const [compareWithPrevious, setCompareWithPrevious] = useState(false);
+  const [showScoutWindows, setShowScoutWindows] = useState(true);
+  const [showCheckSpray, setShowCheckSpray] = useState(true);
   const [calculating, setCalculating] = useState(false);
   const [lastCalculated, setLastCalculated] = useState<Date | null>(new Date());
 
@@ -142,6 +144,8 @@ export function BlightRisk() {
     sevenDayOutlook,
     latestEvent,
     currentWeather,
+    forecastScoutWindows,
+    historicalScoutWindows,
   } = useBlightModelSeries({
     weatherData,
     forecastWeather,
@@ -310,6 +314,11 @@ export function BlightRisk() {
           scoutingStage={scoutingStage}
           forecastData={forecastData}
           forecastSorted={forecastSorted}
+          showScoutWindows={showScoutWindows}
+          setShowScoutWindows={setShowScoutWindows}
+          showCheckSpray={showCheckSpray}
+          setShowCheckSpray={setShowCheckSpray}
+          scoutWindows={forecastScoutWindows}
           setWeatherSource={setWeatherSource}
           onRetryManual={() => void handleCalculate()}
         />
@@ -343,6 +352,11 @@ export function BlightRisk() {
           setRiskView={setRiskView}
           todayStage={todayStage}
           todaySiteNote={todaySiteNote}
+          showScoutWindows={showScoutWindows}
+          setShowScoutWindows={setShowScoutWindows}
+          showCheckSpray={showCheckSpray}
+          setShowCheckSpray={setShowCheckSpray}
+          scoutWindows={historicalScoutWindows}
         />
       )}
 
@@ -391,6 +405,10 @@ export function BlightRisk() {
           sandboxHistoricalStats={sandboxHistoricalStats}
           setSandboxSprays={setSandboxSprays}
           setSandboxIrrigation={setSandboxIrrigation}
+          showScoutWindows={showScoutWindows}
+          setShowScoutWindows={setShowScoutWindows}
+          showCheckSpray={showCheckSpray}
+          setShowCheckSpray={setShowCheckSpray}
         />
       )}
 

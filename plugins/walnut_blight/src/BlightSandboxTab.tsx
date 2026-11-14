@@ -52,6 +52,10 @@ export function BlightSandboxTab({
   sandboxHistoricalStats,
   setSandboxSprays,
   setSandboxIrrigation,
+  showScoutWindows,
+  setShowScoutWindows,
+  showCheckSpray,
+  setShowCheckSpray,
 }: {
   isAdmin: boolean;
   farmId: string | undefined;
@@ -96,6 +100,10 @@ export function BlightSandboxTab({
   sandboxHistoricalStats: Record<string, { highRiskDays: number; totalSprays: number; avgThreat: string }>;
   setSandboxSprays: (sprays: SandboxScenario['sprays']) => void;
   setSandboxIrrigation: (irrigation: SandboxScenario['irrigation']) => void;
+  showScoutWindows: boolean;
+  setShowScoutWindows: (next: boolean) => void;
+  showCheckSpray: boolean;
+  setShowCheckSpray: (next: boolean) => void;
 }) {
   return (
         <div className="space-y-6 animate-in fade-in duration-300">
@@ -296,6 +304,10 @@ export function BlightSandboxTab({
               customEndMonth={customEndMonth}
               sandboxUseSecondaryLatency={sandboxUseSecondaryLatency}
               sandboxShowEfficacyLines={sandboxShowEfficacyLines}
+              showScoutWindows={showScoutWindows}
+              setShowScoutWindows={setShowScoutWindows}
+              showCheckSpray={showCheckSpray}
+              setShowCheckSpray={setShowCheckSpray}
               activeScenario={activeScenario}
               historicalStats={historicalStats}
               sandboxHistoricalStats={sandboxHistoricalStats}

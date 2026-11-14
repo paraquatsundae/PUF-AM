@@ -204,7 +204,9 @@ export function BlightEngineScience() {
                 after budbreak. Farm-tunable terms live on <strong>Blight risk</strong>: orchard inoculum as
                 Low / Medium / High (0.5× / 1.0× / 2.0×), and the budbreak date (default 1 October). Medium / 1 Oct
                 are the baselines until bud-CFU or scouting calibration. Incubation is a real 15–21 day state flow
-                (latent → symptomatic); a separate scouting overlay still marks when to look.
+                (latent → symptomatic). <strong>Scout windows</strong> (yellow hazard) shade that lag when no
+                spray covered the spell. <strong>Check spray</strong> (fluoro green) is the same lag after a covered
+                spell. The two toggles are separate and can overlap.
               </li>
             </ul>
           </div>
@@ -264,7 +266,9 @@ export function BlightEngineScience() {
                 <strong>GDD latency / secondary (experimental):</strong> Off on Forecast and Historical. In
                 Sandbox you can optionally queue new infection pressure until enough growing degree-days
                 accumulate, then add a secondary bump. Threshold and multiplier are defaults, not fitted to WA
-                lesion data — treat as a what-if, not a field-validated latency model.
+                lesion data — treat as a what-if, not a field-validated latency model. Scout and check-spray
+                bands on this chart are not that queue: they use the same 15–21 day field lag after the crest of
+                the unsprayed baseline, so a spray program does not hide the days you should walk.
               </li>
               <li>
                 <strong>Initial threat floor:</strong> Legacy <em>Sandbox</em> index only — threat starts from a small

@@ -160,6 +160,33 @@ describe("runBlightModel", () => {
     expect(dormantLast).toBeLessThanOrEqual(1.5);
   });
 
+  it("uses the bud-burst blend when a day factor is supplied", () => {
+    const weather = buildFavorableWeather("2026-10-01", 3);
+    const blended = runBlightModel(
+      new Date("2026-10-01"),
+      new Date("2026-10-03"),
+      "dormant",
+      {},
+      weather,
+      {},
+      "micro",
+      undefined,
+      { phenologyMode: "fixed", stageFactorForDay: () => 1.5 }
+    );
+    const locked = runBlightModel(
+      new Date("2026-10-01"),
+      new Date("2026-10-03"),
+      "dormant",
+      {},
+      weather,
+      {},
+      "micro",
+      undefined,
+      { phenologyMode: "fixed" }
+    );
+    expect(blended[blended.length - 1].threat).toBeGreaterThan(locked[locked.length - 1].threat);
+  });
+
   it("does not run GDD latency / secondary eruptions by default", () => {
     const results = runBlightModel(
       new Date("2026-03-01"),
