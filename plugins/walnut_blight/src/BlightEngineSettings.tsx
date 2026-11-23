@@ -177,7 +177,8 @@ export function BlightEngineSettings({
 
             <p className="text-[11px] text-slate-600 leading-relaxed bg-amber-50 border border-amber-200 rounded-lg px-3 py-2">
               Latency / secondary knobs below are <strong>experimental</strong>. They only apply when Sandbox →
-              “Latency / secondary” is on. Forecast and Historical ignore them.
+              “Latency / secondary” is on. Forecast and Historical do not use these GDD knobs. Their Latency /
+              eruptions toggle shows the Ji cascade’s incubating tissue and eruption days.
             </p>
 
             <SliderControl

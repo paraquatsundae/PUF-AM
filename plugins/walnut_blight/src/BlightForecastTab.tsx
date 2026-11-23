@@ -33,6 +33,7 @@ type ForecastDay = DailyData & { isForecast?: boolean; isPersistence?: boolean }
 import type { WeatherSource } from '../../../src/lib/weatherService';
 import { BlightChartTooltip } from './BlightChartTooltip';
 import { attachScoutNotes, JI_CHECK_SPRAY_TITLE, JI_SCOUT_WINDOW_TITLE, ScoutWindowBands, ScoutWindowToggle, windowsForShade } from './ScoutWindowMarks';
+import { LatencyEruptionsSeries, LatencyEruptionsToggle } from './LatencyEruptionsLayer';
 import { TreeStageToggle, type RiskView } from './TreeStageToggle';
 import type { TreeStageReading } from './treePhenology';
 
@@ -63,6 +64,8 @@ export function BlightForecastTab({
   setShowScoutWindows,
   showCheckSpray,
   setShowCheckSpray,
+  showLatencyEruptions,
+  setShowLatencyEruptions,
   scoutWindows,
   setWeatherSource,
   onRetryManual,
@@ -93,6 +96,8 @@ export function BlightForecastTab({
   setShowScoutWindows: (next: boolean) => void;
   showCheckSpray: boolean;
   setShowCheckSpray: (next: boolean) => void;
+  showLatencyEruptions: boolean;
+  setShowLatencyEruptions: (next: boolean) => void;
   scoutWindows: ScoutWindow[];
   setWeatherSource: (s: WeatherSource) => void;
   onRetryManual: () => void;
@@ -285,6 +290,11 @@ export function BlightForecastTab({
                         title={JI_CHECK_SPRAY_TITLE}
                         empty={checkOnly.length === 0}
                       />
+                      <LatencyEruptionsToggle
+                        id="forecast-latency-eruptions"
+                        checked={showLatencyEruptions}
+                        onChange={setShowLatencyEruptions}
+                      />
                     </div>
                   </div>
                 </div>
@@ -310,7 +320,7 @@ export function BlightForecastTab({
                     </div>
                   ) : (
                   <ResponsiveContainer width="100%" height="100%">
-                    <ComposedChart data={plottedForecast} margin={{ top: 20, right: 20, bottom: 20, left: 0 }}>
+                    <ComposedChart data={plottedForecast} margin={{ top: 20, right: showLatencyEruptions ? 8 : 20, bottom: 20, left: 0 }}>
                       <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="#e2e8f0" />
                       <XAxis 
                         dataKey="timestamp" 
@@ -329,7 +339,7 @@ export function BlightForecastTab({
                         tick={{ fill: '#64748b', fontSize: 12 }}
                       />
                       <Tooltip content={<BlightChartTooltip showScoutNote={showScoutWindows || showCheckSpray} />} />
-                      <Legend verticalAlign="top" height={36} iconType="circle" />
+                      <Legend verticalAlign="top" height={showLatencyEruptions ? 52 : 36} iconType="circle" />
                       {showScoutWindows && <ScoutWindowBands windows={scoutOnly} variant="scout" />}
                       {showCheckSpray && <ScoutWindowBands windows={checkOnly} variant="check" />}
                       <ReferenceLine
@@ -375,6 +385,7 @@ export function BlightForecastTab({
                         strokeDasharray="5 4"
                         dot={false}
                       />
+                      {showLatencyEruptions && <LatencyEruptionsSeries />}
                     </ComposedChart>
                   </ResponsiveContainer>
                   )}

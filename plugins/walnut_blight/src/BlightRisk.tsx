@@ -47,6 +47,7 @@ export function BlightRisk() {
   const [compareWithPrevious, setCompareWithPrevious] = useState(false);
   const [showScoutWindows, setShowScoutWindows] = useState(true);
   const [showCheckSpray, setShowCheckSpray] = useState(true);
+  const [showLatencyEruptions, setShowLatencyEruptions] = useState(false);
   const [calculating, setCalculating] = useState(false);
   const [lastCalculated, setLastCalculated] = useState<Date | null>(new Date());
 
@@ -226,7 +227,7 @@ export function BlightRisk() {
   };
 
   return (
-    <div className="p-4 sm:p-6 max-w-5xl mx-auto space-y-5 pb-24 lg:pb-6">
+    <div className="p-4 sm:p-6 w-full min-w-0 space-y-5 pb-24 lg:pb-6">
       <BlightPageHeader
         lastCalculated={lastCalculated}
         calculating={calculating}
@@ -318,6 +319,8 @@ export function BlightRisk() {
           setShowScoutWindows={setShowScoutWindows}
           showCheckSpray={showCheckSpray}
           setShowCheckSpray={setShowCheckSpray}
+          showLatencyEruptions={showLatencyEruptions}
+          setShowLatencyEruptions={setShowLatencyEruptions}
           scoutWindows={forecastScoutWindows}
           setWeatherSource={setWeatherSource}
           onRetryManual={() => void handleCalculate()}
@@ -356,6 +359,8 @@ export function BlightRisk() {
           setShowScoutWindows={setShowScoutWindows}
           showCheckSpray={showCheckSpray}
           setShowCheckSpray={setShowCheckSpray}
+          showLatencyEruptions={showLatencyEruptions}
+          setShowLatencyEruptions={setShowLatencyEruptions}
           scoutWindows={historicalScoutWindows}
         />
       )}

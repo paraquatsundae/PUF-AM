@@ -206,7 +206,8 @@ export function BlightEngineScience() {
                 are the baselines until bud-CFU or scouting calibration. Incubation is a real 15–21 day state flow
                 (latent → symptomatic). <strong>Scout windows</strong> (yellow hazard) shade that lag when no
                 spray covered the spell. <strong>Check spray</strong> (fluoro green) is the same lag after a covered
-                spell. The two toggles are separate and can overlap.
+                spell. The two toggles are separate and can overlap. <strong>Latency / eruptions</strong> draws the
+                incubating pool and the days symptoms surface, on a separate scale.
               </li>
             </ul>
           </div>
