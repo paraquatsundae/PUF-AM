@@ -3,6 +3,17 @@ import type { DiaryEvent } from './farmDiary';
 export type DiaryFilter = 'all' | 'plans' | 'spray' | 'irrigation' | 'nutrition' | 'work';
 export type LogTab = 'spray' | 'irrigation' | 'plan';
 export type DiaryPageMode = 'timeline' | 'issues';
+/** Timeline sections: one paddock each, or one calendar day each. */
+export type DiaryArrange = 'paddocks' | 'date';
+
+export type DiarySection = {
+  id: string;
+  title: string;
+  detail: string;
+  events: DiaryEvent[];
+};
+
+type DiaryBlockRef = { id: string; name?: string; areaHa?: number; cultivar?: string };
 
 export const DIARY_FILTER_TABS = [
   { id: 'all', label: 'All' },
@@ -75,6 +86,90 @@ export function groupEventsByBlock(events: DiaryEvent[]): Record<string, DiaryEv
     acc[blockId].push(event);
     return acc;
   }, {} as Record<string, DiaryEvent[]>);
+}
+
+export function groupEventsByDate(events: DiaryEvent[]): Record<string, DiaryEvent[]> {
+  return events.reduce((acc, event) => {
+    const date = event.date || 'undated';
+    if (!acc[date]) acc[date] = [];
+    acc[date].push(event);
+    return acc;
+  }, {} as Record<string, DiaryEvent[]>);
+}
+
+/** Newest day first. Undated rows sit at the end. */
+export function sortDiaryDates(grouped: Record<string, DiaryEvent[]>): string[] {
+  return Object.keys(grouped).sort((a, b) => {
+    if (a === 'undated') return 1;
+    if (b === 'undated') return -1;
+    return b.localeCompare(a);
+  });
+}
+
+export function formatDiaryDay(date: string): string {
+  if (date === 'undated') return 'No date';
+  const parsed = new Date(`${date}T12:00:00`);
+  if (Number.isNaN(parsed.getTime())) return date;
+  return parsed.toLocaleDateString('en-AU', {
+    weekday: 'short',
+    day: 'numeric',
+    month: 'short',
+    year: 'numeric',
+  });
+}
+
+function entryCountLabel(count: number): string {
+  return `${count} ${count === 1 ? 'entry' : 'entries'}`;
+}
+
+function paddockSortName(event: DiaryEvent, blocks: DiaryBlockRef[]): string {
+  if (!event.blockId) return '\uffff';
+  return blocks.find((block) => block.id === event.blockId)?.name || event.blockId;
+}
+
+/** Same-day rows sit together by paddock name so a multi-block spray is easy to scan. */
+function sortEventsOnDate(events: DiaryEvent[], blocks: DiaryBlockRef[]): DiaryEvent[] {
+  return [...events].sort((a, b) => {
+    const byPaddock = paddockSortName(a, blocks).localeCompare(paddockSortName(b, blocks), undefined, {
+      numeric: true,
+    });
+    if (byPaddock !== 0) return byPaddock;
+    return a.id.localeCompare(b.id);
+  });
+}
+
+export function buildDiarySections(
+  arrange: DiaryArrange,
+  events: DiaryEvent[],
+  blocks: DiaryBlockRef[],
+  focusBlockId: string | null
+): DiarySection[] {
+  if (arrange === 'date') {
+    const grouped = groupEventsByDate(events);
+    return sortDiaryDates(grouped).map((date) => {
+      const dayEvents = sortEventsOnDate(grouped[date], blocks);
+      const paddocks = new Set(dayEvents.map((event) => event.blockId || 'general')).size;
+      return {
+        id: `date-${date}`,
+        title: formatDiaryDay(date),
+        detail: `${entryCountLabel(dayEvents.length)} · ${paddocks} ${paddocks === 1 ? 'paddock' : 'paddocks'}`,
+        events: dayEvents,
+      };
+    });
+  }
+
+  const grouped = groupEventsByBlock(events);
+  return sortDiaryBlockIds(grouped, focusBlockId, blocks).map((blockId) => {
+    const block = blocks.find((item) => item.id === blockId);
+    const blockEvents = [...(grouped[blockId] || [])].sort((a, b) => b.date.localeCompare(a.date));
+    const count = entryCountLabel(blockEvents.length);
+    return {
+      id: blockId,
+      title: block?.name || 'General / Unassigned',
+      detail: block ? `${block.areaHa} ha · ${block.cultivar} · ${count}` : `Farm-wide · ${count}`,
+      events: blockEvents,
+    };
+  });
 }
 
 export function sortDiaryBlockIds(

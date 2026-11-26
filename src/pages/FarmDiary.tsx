@@ -82,7 +82,7 @@ export function FarmDiary() {
       />
 
       <div className="flex-1 min-h-0 overflow-y-auto">
-        <div className="max-w-3xl mx-auto py-6 px-4 sm:px-6 space-y-6">
+        <div className="w-full min-w-0 py-6 px-4 sm:px-6 space-y-6">
           {saveError && <p role="alert" className="text-sm text-red-700">{saveError}</p>}
           <DiaryBlockScope
             blocksSorted={page.blocksSorted}
@@ -116,8 +116,9 @@ export function FarmDiary() {
                 searchQuery={page.searchQuery}
                 onSearchQuery={page.setSearchQuery}
                 filteredEvents={page.filteredEvents}
-                groupedByBlock={page.groupedByBlock}
-                sortedBlockIds={page.sortedBlockIds}
+                arrange={page.arrange}
+                onArrange={page.setArrange}
+                sections={page.sections}
                 focusBlockId={page.focusBlockId}
                 focusEventId={page.focusEventId}
                 onFocusBlock={page.setFocusBlock}

@@ -1,7 +1,12 @@
 import { Fragment } from 'react';
 import { Download, Search, X } from 'lucide-react';
 import type { DiaryEvent } from '../../lib/farmDiary';
-import { DIARY_FILTER_TABS, type DiaryFilter } from '../../lib/farmDiaryView';
+import {
+  DIARY_FILTER_TABS,
+  type DiaryArrange,
+  type DiaryFilter,
+  type DiarySection,
+} from '../../lib/farmDiaryView';
 import type { OrchardBlock } from '../../lib/mapStore';
 import { cn } from '../../lib/utils';
 import { DiaryTimelineEventCard } from './DiaryTimelineEventCard';
@@ -14,8 +19,9 @@ type Props = {
   searchQuery: string;
   onSearchQuery: (value: string) => void;
   filteredEvents: DiaryEvent[];
-  groupedByBlock: Record<string, DiaryEvent[]>;
-  sortedBlockIds: string[];
+  arrange: DiaryArrange;
+  onArrange: (arrange: DiaryArrange) => void;
+  sections: DiarySection[];
   focusBlockId: string | null;
   focusEventId?: string | null;
   onFocusBlock: (blockId: string | null) => void;
@@ -47,8 +53,9 @@ export function DiaryTimeline({
   searchQuery,
   onSearchQuery,
   filteredEvents,
-  groupedByBlock,
-  sortedBlockIds,
+  arrange,
+  onArrange,
+  sections,
   focusBlockId,
   focusEventId,
   onFocusBlock,
@@ -71,6 +78,31 @@ export function DiaryTimeline({
 }: Props) {
   return (
     <div className="space-y-3">
+      <div className="inline-flex p-1 bg-slate-100 rounded-xl border border-slate-200" role="group" aria-label="Arrange diary">
+        <button
+          type="button"
+          aria-pressed={arrange === 'paddocks'}
+          onClick={() => onArrange('paddocks')}
+          className={cn(
+            'px-3 py-1.5 text-[10px] font-bold uppercase tracking-wider rounded-lg transition-all',
+            arrange === 'paddocks' ? 'bg-white text-slate-900 shadow-sm' : 'text-slate-500 hover:text-slate-700'
+          )}
+        >
+          Paddocks
+        </button>
+        <button
+          type="button"
+          aria-pressed={arrange === 'date'}
+          onClick={() => onArrange('date')}
+          className={cn(
+            'px-3 py-1.5 text-[10px] font-bold uppercase tracking-wider rounded-lg transition-all',
+            arrange === 'date' ? 'bg-white text-slate-900 shadow-sm' : 'text-slate-500 hover:text-slate-700'
+          )}
+        >
+          Date
+        </button>
+      </div>
+
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
         <div className="flex max-w-full bg-slate-100 p-1 rounded-xl border border-slate-200 w-full sm:w-auto overflow-x-auto scrollbar-hide">
           {DIARY_FILTER_TABS.map((t) => (
@@ -143,8 +175,8 @@ export function DiaryTimeline({
       <div className="relative">
         <div className="absolute left-6 top-0 bottom-0 w-px bg-slate-200" />
 
-        <div className="space-y-16">
-          {sortedBlockIds.length === 0 ? (
+        <div className="space-y-8">
+          {sections.length === 0 ? (
             <div className="ml-16 py-20 text-center space-y-3">
               <p className="text-sm text-slate-500">
                 {searchQuery || filter !== 'all'
@@ -164,48 +196,47 @@ export function DiaryTimeline({
               )}
             </div>
           ) : (
-            sortedBlockIds.map((blockId) => {
-              const block = blocks.find((b) => b.id === blockId);
-              const blockEvents = [...(groupedByBlock[blockId] || [])].sort((a, b) => b.date.localeCompare(a.date));
-
-              return (
-                <div key={blockId} id={`diary-block-${blockId}`} className="relative">
-                  <div className="mb-6 flex items-center gap-3 bg-white px-4 py-3 rounded-xl border border-slate-200">
+            sections.map((section) => (
+                <div
+                  key={section.id}
+                  id={arrange === 'paddocks' ? `diary-block-${section.id}` : section.id}
+                  className="relative"
+                >
+                  <div className="mb-3 flex items-center gap-3 bg-white px-4 py-2.5 rounded-xl border border-slate-200">
                     <div>
                       <h2 className="text-base font-bold text-slate-900 tracking-tight">
-                        {block ? block.name : 'General / Unassigned'}
+                        {section.title}
                       </h2>
-                      <p className="text-xs text-slate-500">
-                        {block ? `${block.areaHa} ha · ${block.cultivar}` : 'Farm-wide'}
-                        {' · '}
-                        {blockEvents.length} {blockEvents.length === 1 ? 'entry' : 'entries'}
-                      </p>
+                      <p className="text-xs text-slate-500">{section.detail}</p>
                     </div>
                   </div>
 
-                  <div className="relative ml-6 pl-10 border-l border-slate-200 space-y-8">
-                    {blockEvents.map((event) => (
-                      <Fragment key={event.id}>
-                        <DiaryTimelineEventCard
-                          event={event}
-                          farmId={farmId}
-                          focused={focusEventId === event.id}
-                          canEdit={canEdit}
-                          deleteConfirmId={deleteConfirmId}
-                          onAskDelete={onAskDelete}
-                          onCancelDelete={onCancelDelete}
-                          onConfirmDelete={onConfirmDelete}
-                          onAcceptSafety={onAcceptSafety}
-                          onMarkDone={onMarkDone}
-                          onCancelPlan={onCancelPlan}
-                          onUnlinkIssue={onUnlinkIssue}
-                        />
-                      </Fragment>
-                    ))}
+                  <div className="relative ml-6 pl-10 border-l border-slate-200 space-y-2">
+                    {section.events.map((event) => {
+                      const block = blocks.find((item) => item.id === event.blockId);
+                      return (
+                        <Fragment key={event.id}>
+                          <DiaryTimelineEventCard
+                            event={event}
+                            farmId={farmId}
+                            placeLabel={arrange === 'date' ? block?.name || 'Farm-wide' : undefined}
+                            focused={focusEventId === event.id}
+                            canEdit={canEdit}
+                            deleteConfirmId={deleteConfirmId}
+                            onAskDelete={onAskDelete}
+                            onCancelDelete={onCancelDelete}
+                            onConfirmDelete={onConfirmDelete}
+                            onAcceptSafety={onAcceptSafety}
+                            onMarkDone={onMarkDone}
+                            onCancelPlan={onCancelPlan}
+                            onUnlinkIssue={onUnlinkIssue}
+                          />
+                        </Fragment>
+                      );
+                    })}
                   </div>
                 </div>
-              );
-            })
+              ))
           )}
         </div>
 

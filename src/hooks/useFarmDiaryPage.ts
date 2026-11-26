@@ -9,9 +9,9 @@ import {
   type DiaryFilter,
   type DiaryPageMode,
   downloadDiaryCsv,
+  type DiaryArrange,
+  buildDiarySections,
   filterDiaryEvents,
-  groupEventsByBlock,
-  sortDiaryBlockIds,
 } from '../lib/farmDiaryView';
 
 export function useFarmDiaryPage(
@@ -24,6 +24,7 @@ export function useFarmDiaryPage(
   const focusBlockId = searchParams.get('block');
   const focusEventId = searchParams.get('event');
   const pageMode: DiaryPageMode = searchParams.get('view') === 'issues' ? 'issues' : 'timeline';
+  const arrange: DiaryArrange = searchParams.get('group') === 'date' ? 'date' : 'paddocks';
   const [filter, setFilter] = useState<DiaryFilter>('all');
   const [searchQuery, setSearchQuery] = useState('');
   const [deleteConfirmId, setDeleteConfirmId] = useState<string | null>(null);
@@ -35,6 +36,13 @@ export function useFarmDiaryPage(
     if (mode === 'issues') next.set('view', 'issues');
     else next.delete('view');
     setSearchParams(next, { replace: true });
+  };
+
+  const setArrange = (next: DiaryArrange) => {
+    const params = new URLSearchParams(searchParams);
+    if (next === 'date') params.set('group', 'date');
+    else params.delete('group');
+    setSearchParams(params, { replace: true });
   };
 
   const setFocusBlock = (blockId: string | null) => {
@@ -59,20 +67,18 @@ export function useFarmDiaryPage(
     [events, filter, searchQuery, focusBlockId]
   );
 
-  const groupedByBlock = useMemo(() => groupEventsByBlock(filteredEvents), [filteredEvents]);
-
-  const sortedBlockIds = useMemo(
-    () => sortDiaryBlockIds(groupedByBlock, focusBlockId, blocks),
-    [groupedByBlock, focusBlockId, blocks]
+  const sections = useMemo(
+    () => buildDiarySections(arrange, filteredEvents, blocks, focusBlockId),
+    [arrange, filteredEvents, blocks, focusBlockId]
   );
 
   useEffect(() => {
-    if (!focusBlockId) return;
+    if (!focusBlockId || arrange !== 'paddocks') return;
     const t = window.setTimeout(() => {
       document.getElementById(`diary-block-${focusBlockId}`)?.scrollIntoView({ behavior: 'smooth', block: 'start' });
     }, 100);
     return () => window.clearTimeout(t);
-  }, [focusBlockId, sortedBlockIds]);
+  }, [focusBlockId, arrange, sections]);
 
   useEffect(() => {
     if (!focusEventId) return;
@@ -130,9 +136,10 @@ export function useFarmDiaryPage(
     setFilter,
     searchQuery,
     setSearchQuery,
+    arrange,
+    setArrange,
     filteredEvents,
-    groupedByBlock,
-    sortedBlockIds,
+    sections,
     handleExport,
     exportBusy,
     exportFarmJson,

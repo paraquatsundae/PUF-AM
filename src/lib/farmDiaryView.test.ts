@@ -5,6 +5,7 @@ import {
   diaryEventsToCsv,
   filterDiaryEvents,
   groupEventsByBlock,
+  buildDiarySections,
   sortDiaryBlockIds,
   todayInputDate,
 } from './farmDiaryView';
@@ -65,6 +66,29 @@ describe('farmDiaryView', () => {
     expect(sortDiaryBlockIds({}, 'empty', blocks)).toEqual(['empty']);
   });
 
+  it('groups a day together so every paddock on that date is in one section', () => {
+    const events = [
+      ev({ id: 'a', date: '2026-10-02', type: 'spray', blockId: 'b14' }),
+      ev({ id: 'b', date: '2026-10-01', type: 'spray', blockId: 'b9' }),
+      ev({ id: 'c', date: '2026-10-02', type: 'spray', blockId: 'b3' }),
+      ev({ id: 'd', date: '2026-10-02', type: 'irrigation', blockId: 'b14' }),
+      ev({ id: 'e', date: '2026-10-02', type: 'spray' }),
+    ];
+    const blocks = [
+      { id: 'b14', name: '14', areaHa: 2, cultivar: 'Howard' },
+      { id: 'b3', name: '3', areaHa: 1, cultivar: 'Howard' },
+      { id: 'b9', name: '9', areaHa: 1, cultivar: 'Howard' },
+    ];
+    const byDate = buildDiarySections('date', events, blocks, null);
+    expect(byDate.map((section) => section.id)).toEqual(['date-2026-10-02', 'date-2026-10-01']);
+    expect(byDate[0].events.map((event) => event.id)).toEqual(['c', 'a', 'd', 'e']);
+    expect(byDate[0].detail).toContain('4 entries');
+    expect(byDate[0].detail).toContain('3 paddocks');
+
+    const byPaddock = buildDiarySections('paddocks', events, blocks, null);
+    expect(byPaddock.map((section) => section.title)).toEqual(['General / Unassigned', '14', '3', '9']);
+    expect(byPaddock.find((section) => section.id === 'b14')?.events.map((event) => event.id)).toEqual(['a', 'd']);
+  });
   it('builds a quoted CSV with NPK and title fallbacks', () => {
     const csv = diaryEventsToCsv([
       ev({

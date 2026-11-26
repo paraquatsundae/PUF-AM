@@ -11,7 +11,7 @@ type Props = {
 export function DiaryPageHeader({ pageMode, openIssueCount, onPageMode }: Props) {
   return (
     <header className="shrink-0 bg-white border-b border-slate-200 px-4 sm:px-6 py-3">
-      <div className="max-w-3xl mx-auto flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+      <div className="w-full min-w-0 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
         <div className="flex items-center gap-3">
           <div className="p-2 bg-slate-900 text-white rounded-lg">
             <BookOpen className="w-5 h-5" />
