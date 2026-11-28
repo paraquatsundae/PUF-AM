@@ -350,9 +350,9 @@ export function BlightForecastTab({
                       />
                       <ReferenceLine
                         y={JI_ACTION_THRESHOLD}
-                        stroke="#f43f5e"
-                        strokeDasharray="4 4"
-                        label={{ value: 'Action', fill: '#f43f5e', fontSize: 10 }}
+                        stroke="#ef4444"
+                        strokeDasharray="3 3"
+                        label={{ position: 'insideTopLeft', value: 'Critical Threshold', fill: '#ef4444', fontSize: 10 }}
                       />
                       {forecastData.some((d) => d.isForecast || d.isPersistence) && (() => {
                         const lastObsTs = new Date(`${lastObservedDateStr}T12:00:00`).getTime();

@@ -3,6 +3,7 @@ import { DEFAULT_SH_BUDBREAK } from '../../../shared/weather/jiBlightModel';
 import {
   annotateTreeStage,
   daysSinceBudburst,
+  hostStageFactor,
   siteSpan,
   STAGE_BLEND_DAYS,
   tallyStages,
@@ -14,6 +15,15 @@ import {
 describe('tree stage cycle', () => {
   it('covers a full year from bud burst', () => {
     expect(TREE_CYCLE_DAYS).toBe(365);
+  });
+
+  it('uses the bud-burst blend until a set stage takes over', () => {
+    const budburst = new Date(2026, 9, 1);
+    const later = new Date(2026, 9, 20);
+    const pin = { stage: 'dormant' as const, fromDate: '2026-10-10' };
+    expect(hostStageFactor(budburst, DEFAULT_SH_BUDBREAK, pin)).not.toBe(0.1);
+    expect(hostStageFactor(later, DEFAULT_SH_BUDBREAK, pin)).toBe(0.1);
+    expect(hostStageFactor(later, DEFAULT_SH_BUDBREAK, null)).not.toBe(0.1);
   });
 
   it('is half dormant and half bud break on bud-burst morning', () => {

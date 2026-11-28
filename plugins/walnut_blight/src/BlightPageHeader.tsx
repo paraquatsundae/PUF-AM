@@ -1,8 +1,9 @@
-import React from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { Loader2, RefreshCw } from 'lucide-react';
 import { WALNUT_DISTRICTS } from '../../../src/constants';
 import { cn } from '../../../src/lib/utils';
 import {
+  growthStageLabel,
   type GrowthStage,
 } from './blightModel';
 import type { WeatherSource } from '../../../src/lib/weatherService';
@@ -18,17 +19,103 @@ export type BlightStation = {
   distToFarm: number;
 };
 
+function blockLabel(block: { id: string; name?: string }) {
+  return block.name || `Block ${block.id.slice(0, 4)}`;
+}
+
+function BlockMultiSelect({
+  blocks,
+  selectedIds,
+  onChange,
+}: {
+  blocks: { id: string; name?: string }[];
+  selectedIds: string[];
+  onChange: (ids: string[]) => void;
+}) {
+  const [open, setOpen] = useState(false);
+  const rootRef = useRef<HTMLDivElement>(null);
+  const selected = new Set(selectedIds);
+  const summary =
+    selectedIds.length === 0
+      ? 'All blocks'
+      : selectedIds.length === 1
+        ? blockLabel(blocks.find((block) => block.id === selectedIds[0]) ?? { id: selectedIds[0] })
+        : `${selectedIds.length} blocks`;
+
+  useEffect(() => {
+    if (!open) return;
+    const onPointer = (event: MouseEvent) => {
+      if (!rootRef.current?.contains(event.target as Node)) setOpen(false);
+    };
+    const onKey = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') setOpen(false);
+    };
+    document.addEventListener('mousedown', onPointer);
+    document.addEventListener('keydown', onKey);
+    return () => {
+      document.removeEventListener('mousedown', onPointer);
+      document.removeEventListener('keydown', onKey);
+    };
+  }, [open]);
+
+  const toggle = (id: string) => {
+    onChange(selected.has(id) ? selectedIds.filter((current) => current !== id) : [...selectedIds, id]);
+  };
+
+  return (
+    <div className="relative" ref={rootRef}>
+      <button
+        type="button"
+        aria-expanded={open}
+        aria-haspopup="listbox"
+        onClick={() => setOpen((current) => !current)}
+        className="bg-white border border-slate-200 rounded-lg px-2.5 py-1.5 text-xs font-medium text-slate-700 focus:outline-none focus:ring-1 focus:ring-rose-400 min-w-[120px] text-left"
+      >
+        {summary}
+      </button>
+      {open && (
+        <div
+          role="listbox"
+          aria-multiselectable="true"
+          className="absolute z-30 mt-1 w-56 max-h-64 overflow-y-auto rounded-lg border border-slate-200 bg-white shadow-lg p-1"
+        >
+          <label className="flex items-center gap-2 px-2 py-1.5 rounded-md hover:bg-slate-50 cursor-pointer">
+            <input
+              type="checkbox"
+              checked={selectedIds.length === 0}
+              onChange={() => onChange([])}
+              className="w-3.5 h-3.5 text-rose-600 rounded"
+            />
+            <span className="text-xs font-medium text-slate-700">All blocks</span>
+          </label>
+          {blocks.map((block) => (
+            <label
+              key={block.id}
+              className="flex items-center gap-2 px-2 py-1.5 rounded-md hover:bg-slate-50 cursor-pointer"
+            >
+              <input
+                type="checkbox"
+                checked={selected.has(block.id)}
+                onChange={() => toggle(block.id)}
+                className="w-3.5 h-3.5 text-rose-600 rounded"
+              />
+              <span className="text-xs font-medium text-slate-700 truncate">{blockLabel(block)}</span>
+            </label>
+          ))}
+        </div>
+      )}
+    </div>
+  );
+}
+
 export function BlightPageHeader({
   lastCalculated,
   calculating,
   isOverLimit,
   onRefresh,
-  selectedBlockId,
-  setSelectedBlockId,
+  selectedBlockIds,
+  setSelectedBlockIds,
   blocks,
-  activeTab,
-  growthStage,
-  setGrowthStage,
   scoutingStage,
   setScoutingStage,
   todayStage,
@@ -48,12 +135,9 @@ export function BlightPageHeader({
   calculating: boolean;
   isOverLimit: boolean;
   onRefresh: () => void;
-  selectedBlockId: string | null;
-  setSelectedBlockId: (id: string | null) => void;
+  selectedBlockIds: string[];
+  setSelectedBlockIds: (ids: string[]) => void;
   blocks: { id: string; name?: string }[];
-  activeTab: 'forecast' | 'historical' | 'sandbox';
-  growthStage: GrowthStage;
-  setGrowthStage: (s: GrowthStage) => void;
   scoutingStage: GrowthStage | null;
   setScoutingStage: (s: GrowthStage | null) => void;
   todayStage: TreeStageReading;
@@ -96,77 +180,48 @@ export function BlightPageHeader({
 
         {/* Block + infrequently changed model inputs */}
         <div className="flex flex-wrap items-end gap-2">
-          <label className="flex flex-col gap-0.5 min-w-0">
+          <div className="flex flex-col gap-0.5 min-w-0">
             <span className="text-[9px] font-bold text-slate-400 uppercase tracking-wide">Block</span>
-            <select 
-              value={selectedBlockId || ''} 
-              onChange={(e) => setSelectedBlockId(e.target.value || null)}
-              className="bg-white border border-slate-200 rounded-lg px-2.5 py-1.5 text-xs font-medium text-slate-700 focus:outline-none focus:ring-1 focus:ring-rose-400 min-w-[120px]"
+            <BlockMultiSelect
+              blocks={blocks}
+              selectedIds={selectedBlockIds}
+              onChange={setSelectedBlockIds}
+            />
+          </div>
+
+          <div className="flex flex-col gap-0.5 min-w-0">
+            <span
+              className="text-[9px] font-bold text-slate-400 uppercase tracking-wide"
+              title="From the bud-burst date. Neighbouring stages blend for 10 days. Forecast, Historical, and Sandbox use this same cycle."
             >
-              <option value="">All blocks</option>
-              {blocks.map(block => (
-                <option key={block.id} value={block.id}>{block.name || `Block ${block.id.slice(0,4)}`}</option>
-              ))}
+              Tree stage
+            </span>
+            <div className="bg-slate-50 border border-slate-200 rounded-lg px-2.5 py-1.5 text-xs font-medium text-slate-700 min-w-[140px]">
+              {scoutingStage ? growthStageLabel(scoutingStage) : todayStage.label}
+            </div>
+          </div>
+          <label className="flex flex-col gap-0.5 min-w-0">
+            <span
+              className="text-[9px] font-bold text-slate-400 uppercase tracking-wide"
+              title="Pins the host factor from today on Forecast, Historical, and Sandbox. Auto keeps the blend from bud burst."
+            >
+              Set stage
+            </span>
+            <select
+              value={scoutingStage ?? ''}
+              onChange={(e) =>
+                setScoutingStage(e.target.value ? (e.target.value as GrowthStage) : null)
+              }
+              className="bg-white border border-slate-200 rounded-lg px-2.5 py-1.5 text-xs font-medium text-slate-700 focus:outline-none focus:ring-1 focus:ring-rose-400 min-w-[140px] max-w-[200px]"
+            >
+              <option value="">Auto</option>
+              <option value="dormant">Dormant</option>
+              <option value="bud_break">Bud break</option>
+              <option value="bloom">Bloom</option>
+              <option value="post_bloom">Post-bloom</option>
+              <option value="shell_hardening">Shell hardening</option>
             </select>
           </label>
-
-          {activeTab === 'sandbox' ? (
-            <label className="flex flex-col gap-0.5 min-w-0">
-              <span
-                className="text-[9px] font-bold text-slate-400 uppercase tracking-wide"
-                title="Locks every sandbox day to this stage (what-if). Forecast and Historical follow bud burst."
-              >
-                Growth stage (sandbox)
-              </span>
-              <select
-                value={growthStage}
-                onChange={(e) => setGrowthStage(e.target.value as GrowthStage)}
-                className="bg-white border border-slate-200 rounded-lg px-2.5 py-1.5 text-xs font-medium text-slate-700 focus:outline-none focus:ring-1 focus:ring-rose-400 min-w-[140px] max-w-[200px]"
-              >
-                <option value="dormant">Dormant</option>
-                <option value="bud_break">Bud break</option>
-                <option value="bloom">Bloom</option>
-                <option value="post_bloom">Post-bloom</option>
-                <option value="shell_hardening">Shell hardening</option>
-              </select>
-            </label>
-          ) : (
-            <>
-              <div className="flex flex-col gap-0.5 min-w-0">
-                <span
-                  className="text-[9px] font-bold text-slate-400 uppercase tracking-wide"
-                  title="From the bud-burst date. Neighbouring stages blend for 10 days."
-                >
-                  Tree stage
-                </span>
-                <div className="bg-slate-50 border border-slate-200 rounded-lg px-2.5 py-1.5 text-xs font-medium text-slate-700 min-w-[140px]">
-                  {todayStage.label}
-                </div>
-              </div>
-              <label className="flex flex-col gap-0.5 min-w-0">
-                <span
-                  className="text-[9px] font-bold text-slate-400 uppercase tracking-wide"
-                  title="Pins the host factor from today. Auto keeps the blend from bud burst."
-                >
-                  Set stage
-                </span>
-                <select
-                  value={scoutingStage ?? ''}
-                  onChange={(e) =>
-                    setScoutingStage(e.target.value ? (e.target.value as GrowthStage) : null)
-                  }
-                  className="bg-white border border-slate-200 rounded-lg px-2.5 py-1.5 text-xs font-medium text-slate-700 focus:outline-none focus:ring-1 focus:ring-rose-400 min-w-[140px] max-w-[200px]"
-                >
-                  <option value="">Auto</option>
-                  <option value="dormant">Dormant</option>
-                  <option value="bud_break">Bud break</option>
-                  <option value="bloom">Bloom</option>
-                  <option value="post_bloom">Post-bloom</option>
-                  <option value="shell_hardening">Shell hardening</option>
-                </select>
-              </label>
-            </>
-          )}
 
           <label className="flex flex-col gap-0.5 min-w-0">
             <span className="text-[9px] font-bold text-slate-400 uppercase tracking-wide">Weather</span>

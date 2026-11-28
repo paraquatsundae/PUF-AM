@@ -119,6 +119,17 @@ export type CanopyGeomFields = {
  * TRV/CDF microclimate is **off** unless geometry comes from map blocks (or a full sandbox override),
  * not from calibration defaults alone.
  */
+/** Empty selection is the whole farm. Unknown ids fall back to every block. */
+export function blocksForBlightSelection<T extends { id: string }>(
+  blocks: T[],
+  selectedIds: readonly string[],
+): T[] {
+  if (selectedIds.length === 0) return blocks;
+  const wanted = new Set(selectedIds);
+  const chosen = blocks.filter((block) => wanted.has(block.id));
+  return chosen.length > 0 ? chosen : blocks;
+}
+
 export function resolveCanopyGeometry(input: {
   selectedBlock?: CanopyGeomFields | null;
   blocks?: CanopyGeomFields[];

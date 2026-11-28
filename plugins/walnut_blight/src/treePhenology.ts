@@ -134,6 +134,25 @@ export function autoStageFactor(date: Date, budbreak: BudbreakDay): number {
   return treeStageForDate(date, budbreak).susceptibility;
 }
 
+function localDateKey(date: Date): string {
+  const month = String(date.getMonth() + 1).padStart(2, '0');
+  const day = String(date.getDate()).padStart(2, '0');
+  return `${date.getFullYear()}-${month}-${day}`;
+}
+
+/**
+ * Same host factor the Forecast and Historical charts use.
+ * Auto follows bud burst (with the 10-day blend). A set stage pins that factor from `fromDate`.
+ */
+export function hostStageFactor(
+  date: Date,
+  budbreak: BudbreakDay,
+  pin?: { stage: GrowthStage; fromDate: string } | null,
+): number {
+  if (pin && localDateKey(date) >= pin.fromDate) return pureStage(pin.stage).susceptibility;
+  return autoStageFactor(date, budbreak);
+}
+
 export function pureStage(stage: GrowthStage, label?: string): TreeStageReading {
   const weights = EMPTY_WEIGHTS();
   weights[stage] = 1;

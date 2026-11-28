@@ -1,6 +1,9 @@
 import { useMemo, useState } from 'react';
 import { SEASONS } from '../../../src/constants';
+import { resolveBudbreak } from '../../../shared/weather/jiBlightModel';
+import { hostStageFactor } from './treePhenology';
 import {
+  blocksForBlightSelection,
   resolveCanopyGeometry,
   runBlightModel,
   type ApplicationMethod,
@@ -156,7 +159,8 @@ export function useBlightSandbox() {
     selectedSeason,
     todayDate,
     todayStr,
-    selectedBlockId,
+    scoutingStage,
+    selectedBlockIds,
     blocks,
     weatherData,
     irrigationEvents,
@@ -167,12 +171,13 @@ export function useBlightSandbox() {
     selectedSeason: string;
     todayDate: Date;
     todayStr: string;
-    selectedBlockId: string | null;
-    blocks: { id: string; treeHeight?: number; canopyWidth?: number; rowSpacing?: number }[];
+    scoutingStage: GrowthStage | null;
+    selectedBlockIds: readonly string[];
+    blocks: { id: string; treeHeight?: number; canopyWidth?: number; rowSpacing?: number; areaHa?: number }[];
     weatherData: Record<string, WeatherData>;
     irrigationEvents: Record<string, number>;
     irrigationSystemType: 'micro' | 'surface_drip' | 'sub_surface' | 'flood' | undefined;
-    debouncedParams: { growthStage: GrowthStage; calib: CalibrationParams };
+    debouncedParams: { growthStage: GrowthStage | 'auto'; calib: CalibrationParams };
   }) => {
     if (!activeScenario) return;
     const isHistorical = sandboxView === 'historical';
@@ -188,10 +193,10 @@ export function useBlightSandbox() {
       endDate.setDate(endDate.getDate() + 30);
     }
     const startDate = new Date(`${startYear}-06-01T12:00:00Z`);
-    const selectedBlock = selectedBlockId ? blocks.find((b) => b.id === selectedBlockId) : null;
+    const chosenBlocks = blocksForBlightSelection(blocks, selectedBlockIds);
     const canopy = resolveCanopyGeometry({
-      selectedBlock,
-      blocks,
+      selectedBlock: chosenBlocks.length === 1 ? chosenBlocks[0] : null,
+      blocks: chosenBlocks,
       overrides: {
         treeHeight: activeScenario.treeHeight,
         canopyWidth: activeScenario.canopyWidth,
@@ -221,13 +226,23 @@ export function useBlightSandbox() {
       const results = runBlightModel(
         startDate,
         endDate,
-        debouncedParams.growthStage,
+        'bloom',
         currentSprays,
         weatherData,
         irrigationEvents,
         irrigationSystemType || 'micro',
         dynamicCalib,
-        { includeProtection: true, useCanopyMicroclimate: canopy.useCanopyMicroclimate }
+        {
+          includeProtection: true,
+          phenologyMode: 'fixed',
+          useCanopyMicroclimate: canopy.useCanopyMicroclimate,
+          stageFactorForDay: (date: Date) =>
+            hostStageFactor(
+              date,
+              resolveBudbreak(debouncedParams.calib.budbreakMonth, debouncedParams.calib.budbreakDay),
+              scoutingStage ? { stage: scoutingStage, fromDate: todayStr } : null,
+            ),
+        }
       );
       const firstBreach = results.find(
         (d) =>

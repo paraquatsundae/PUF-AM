@@ -17,7 +17,9 @@ import { seasonMonthsList, type BlightTimeRange } from './blightSeason';
 import {
   INCUBATION_MAX_DAYS,
   INCUBATION_MIN_DAYS,
+  JI_ACTION_THRESHOLD,
   JI_HIGH_RISK_THRESHOLD,
+  JI_WATCH_THRESHOLD,
   type ScoutWindow,
 } from './jiBlightBands';
 import type { DailyData } from './blightModel';
@@ -414,6 +416,18 @@ export function BlightHistoricalTab({
                       />
                       <Tooltip content={<BlightChartTooltip showScoutNote={showScoutWindows || showCheckSpray} />} />
                       <Legend verticalAlign="top" height={showLatencyEruptions ? 52 : 36} iconType="circle" />
+                      <ReferenceLine
+                        y={JI_WATCH_THRESHOLD}
+                        stroke="#f59e0b"
+                        strokeDasharray="3 3"
+                        label={{ value: 'Watch', fill: '#d97706', fontSize: 10 }}
+                      />
+                      <ReferenceLine
+                        y={JI_ACTION_THRESHOLD}
+                        stroke="#ef4444"
+                        strokeDasharray="3 3"
+                        label={{ position: 'insideTopLeft', value: 'Critical Threshold', fill: '#ef4444', fontSize: 10 }}
+                      />
                       {showScoutWindows && <ScoutWindowBands windows={scoutOnly} variant="scout" />}
                       {showCheckSpray && <ScoutWindowBands windows={checkOnly} variant="check" />}
 

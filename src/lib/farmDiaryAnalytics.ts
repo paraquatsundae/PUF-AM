@@ -1,15 +1,24 @@
 import type { ApplicationMethod, DiaryEvent, SprayType } from './farmDiaryTypes';
 
+/** No target, or an empty list, means every block. A farm-wide event (no block) still counts. */
+function eventMatchesBlocks(eventBlockId: string | undefined, target?: string | readonly string[]): boolean {
+  if (target == null) return true;
+  const ids = typeof target === 'string' ? [target] : target;
+  if (ids.length === 0) return true;
+  if (!eventBlockId) return true;
+  return ids.includes(eventBlockId);
+}
+
 export function sprayEventsByDate(
   events: DiaryEvent[],
-  targetBlockId?: string
+  targetBlockId?: string | readonly string[]
 ): Record<string, { type: SprayType; method: ApplicationMethod }> {
   const sprayMap: Record<string, { type: SprayType; method: ApplicationMethod }> = {};
   const sortedEvents = [...events].sort((a, b) => a.date.localeCompare(b.date));
 
   sortedEvents.forEach((e) => {
     if (e.type === 'spray' && e.sprayType) {
-      if (!targetBlockId || !e.blockId || e.blockId === targetBlockId) {
+      if (eventMatchesBlocks(e.blockId, targetBlockId)) {
         const existing = sprayMap[e.date];
         const currentMethod = e.applicationMethod || 'ground';
 
@@ -54,12 +63,12 @@ export function sprayEventsByDate(
 
 export function irrigationEventsByDate(
   events: DiaryEvent[],
-  targetBlockId?: string
+  targetBlockId?: string | readonly string[]
 ): Record<string, number> {
   const irrigationMap: Record<string, number> = {};
   events.forEach((e) => {
     if (e.type === 'irrigation' && e.irrigationAmount !== undefined) {
-      if (!targetBlockId || !e.blockId || e.blockId === targetBlockId) {
+      if (eventMatchesBlocks(e.blockId, targetBlockId)) {
         irrigationMap[e.date] = (irrigationMap[e.date] || 0) + e.irrigationAmount;
       }
     }

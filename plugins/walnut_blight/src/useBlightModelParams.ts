@@ -4,13 +4,12 @@ import { db } from '../../../src/firebase';
 import { handleFirestoreError, OperationType } from '../../../src/lib/firestoreErrors';
 import {
   defaultCalibration,
-  growthStageFromDate,
   type CalibrationParams,
   type GrowthStage,
 } from './blightModel';
 
-export function useBlightModelParams(farmId: string | undefined, todayDate: Date) {
-  const [growthStage, setGrowthStage] = useState<GrowthStage>(growthStageFromDate(todayDate));
+export function useBlightModelParams(farmId: string | undefined, _todayDate: Date) {
+  const [growthStage, setGrowthStage] = useState<GrowthStage | 'auto'>('auto');
   const [scoutingStage, setScoutingStage] = useState<GrowthStage | null>(null);
   const [showDevPanel, setShowDevPanel] = useState(false);
   const [calib, setCalib] = useState<CalibrationParams>(defaultCalibration);

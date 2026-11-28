@@ -50,12 +50,12 @@ export function useFarmDiary(startDate?: string, endDate?: string) {
   );
 
   const getSprayEvents = useCallback(
-    (targetBlockId?: string) => sprayEventsByDate(store.events, targetBlockId),
+    (targetBlockId?: string | readonly string[]) => sprayEventsByDate(store.events, targetBlockId),
     [store.events]
   );
 
   const getIrrigationEvents = useCallback(
-    (targetBlockId?: string) => irrigationEventsByDate(store.events, targetBlockId),
+    (targetBlockId?: string | readonly string[]) => irrigationEventsByDate(store.events, targetBlockId),
     [store.events]
   );
 

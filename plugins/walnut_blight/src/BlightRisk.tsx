@@ -35,7 +35,7 @@ export function BlightRisk() {
   const { checkLimit, recordUsage, loading: usageLoading } = useUsageTracking();
   const { events, getSprayEvents, getIrrigationEvents, settings } = useFarmDiary();
   const { blocks, viewport } = useMapStore();
-  const [selectedBlockId, setSelectedBlockId] = useState<string | null>(null);
+  const [selectedBlockIds, setSelectedBlockIds] = useState<string[]>([]);
   const [activeTab, setActiveTab] = useState<'forecast' | 'historical' | 'sandbox'>('forecast');
   const [riskView, setRiskView] = useState<'raw' | 'tree'>('tree');
   const chartRef = useRef<HTMLDivElement>(null);
@@ -52,8 +52,6 @@ export function BlightRisk() {
   const [lastCalculated, setLastCalculated] = useState<Date | null>(new Date());
 
   const {
-    growthStage,
-    setGrowthStage,
     scoutingStage,
     setScoutingStage,
     showDevPanel,
@@ -79,10 +77,10 @@ export function BlightRisk() {
     processedStations,
   } = useBlightWeather({ farmId, activeTab, viewport });
 
-  const sprayEvents = useMemo(() => getSprayEvents(selectedBlockId || undefined), [getSprayEvents, selectedBlockId]);
+  const sprayEvents = useMemo(() => getSprayEvents(selectedBlockIds), [getSprayEvents, selectedBlockIds]);
   const irrigationEvents = useMemo(
-    () => getIrrigationEvents(selectedBlockId || undefined),
-    [getIrrigationEvents, selectedBlockId]
+    () => getIrrigationEvents(selectedBlockIds),
+    [getIrrigationEvents, selectedBlockIds]
   );
 
   const {
@@ -115,7 +113,8 @@ export function BlightRisk() {
       selectedSeason,
       todayDate,
       todayStr,
-      selectedBlockId,
+      scoutingStage,
+      selectedBlockIds,
       blocks,
       weatherData,
       irrigationEvents,
@@ -154,7 +153,7 @@ export function BlightRisk() {
     sandboxView,
     todayDate,
     todayStr,
-    selectedBlockId,
+    selectedBlockIds,
     blocks,
     debouncedParams,
     irrigationEvents,
@@ -175,8 +174,14 @@ export function BlightRisk() {
   });
 
   const isOverLimit = !usageLoading && !checkLimit('calculations');
+  const selectedBlockSet = selectedBlockIds.length > 0 ? new Set(selectedBlockIds) : null;
   const historicalSprays = events
-    .filter((e) => e.type === 'spray' && e.date < todayStr)
+    .filter(
+      (e) =>
+        e.type === 'spray' &&
+        e.date < todayStr &&
+        (!selectedBlockSet || !e.blockId || selectedBlockSet.has(e.blockId)),
+    )
     .sort((a, b) => b.date.localeCompare(a.date));
   const lastSprayDate = historicalSprays[0]?.date || 'N/A';
   const daysSinceLastSpray =
@@ -233,12 +238,9 @@ export function BlightRisk() {
         calculating={calculating}
         isOverLimit={isOverLimit}
         onRefresh={() => void handleCalculate()}
-        selectedBlockId={selectedBlockId}
-        setSelectedBlockId={setSelectedBlockId}
+        selectedBlockIds={selectedBlockIds}
+        setSelectedBlockIds={setSelectedBlockIds}
         blocks={blocks}
-        activeTab={activeTab}
-        growthStage={growthStage}
-        setGrowthStage={setGrowthStage}
         scoutingStage={scoutingStage}
         setScoutingStage={setScoutingStage}
         todayStage={todayStage}

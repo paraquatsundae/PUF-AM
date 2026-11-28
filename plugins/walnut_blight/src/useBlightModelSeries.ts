@@ -1,6 +1,7 @@
 import { useMemo } from 'react';
 import { SEASONS } from '../../../src/constants';
 import {
+  blocksForBlightSelection,
   resolveCanopyGeometry,
   runBlightModel,
   growthStageLabel,
@@ -31,7 +32,7 @@ import {
   type BlightTimeRange,
 } from './blightSeason';
 import { spraysForSandboxScenario, type SandboxScenario } from './useBlightSandbox';
-import { annotateTreeStage, autoStageFactor, dateFromFullDate, pureStage, tallyStages, treeStageForDate, type TreeStageReading } from './treePhenology';
+import { annotateTreeStage, dateFromFullDate, hostStageFactor, pureStage, tallyStages, treeStageForDate, type TreeStageReading } from './treePhenology';
 import type { RiskView } from './TreeStageToggle';
 
 export type BlightStageBreakdown = {
@@ -74,7 +75,7 @@ export function useBlightModelSeries({
   sandboxView,
   todayDate,
   todayStr,
-  selectedBlockId,
+  selectedBlockIds,
   blocks,
   debouncedParams,
   irrigationEvents,
@@ -99,7 +100,7 @@ export function useBlightModelSeries({
   sandboxView: 'forecast' | 'historical';
   todayDate: Date;
   todayStr: string;
-  selectedBlockId: string | null;
+  selectedBlockIds: readonly string[];
   blocks: { id: string; treeHeight?: number; canopyWidth?: number; rowSpacing?: number }[];
   debouncedParams: { growthStage: GrowthStage | 'auto'; calib: CalibrationParams };
   irrigationEvents: Record<string, number>;
@@ -145,10 +146,10 @@ export function useBlightModelSeries({
     endDate.setDate(endDate.getDate() + 30);
 
     if (activeTab === 'sandbox') {
-      const selectedBlock = selectedBlockId ? blocks.find((b) => b.id === selectedBlockId) : null;
+      const chosenBlocks = blocksForBlightSelection(blocks, selectedBlockIds);
       const canopy = resolveCanopyGeometry({
-        selectedBlock,
-        blocks,
+        selectedBlock: chosenBlocks.length === 1 ? chosenBlocks[0] : null,
+        blocks: chosenBlocks,
         fallback: {
           treeHeight: debouncedParams.calib.treeHeight,
           canopyWidth: debouncedParams.calib.canopyWidth,
@@ -159,7 +160,7 @@ export function useBlightModelSeries({
       return runBlightModel(
         startDate,
         endDate,
-        debouncedParams.growthStage === 'auto' ? 'bloom' : debouncedParams.growthStage,
+        'bloom',
         {},
         weatherData,
         irrigationEvents,
@@ -174,9 +175,7 @@ export function useBlightModelSeries({
         {
           includeProtection: false,
           phenologyMode: 'fixed',
-          ...(debouncedParams.growthStage === 'auto'
-            ? { stageFactorForDay: (date: Date) => autoStageFactor(date, budbreak) }
-            : {}),
+          stageFactorForDay: (date: Date) => hostStageFactor(date, budbreak, stagePin),
           useCanopyMicroclimate: canopy.useCanopyMicroclimate,
         }
       );
@@ -195,10 +194,11 @@ export function useBlightModelSeries({
     activeTab,
     sandboxView,
     todayDate,
-    selectedBlockId,
+    selectedBlockIds,
     blocks,
     debouncedParams,
     budbreak,
+    stagePin,
     irrigationEvents,
     irrigationSystemType,
   ]);
@@ -248,9 +248,10 @@ export function useBlightModelSeries({
 
     scenarios.forEach((scenario) => {
       if (!compareAllScenarios && scenario.id !== activeScenarioId) return;
+      const chosenBlocks = blocksForBlightSelection(blocks, selectedBlockIds);
       const canopy = resolveCanopyGeometry({
-        selectedBlock: selectedBlockId ? blocks.find((b) => b.id === selectedBlockId) : null,
-        blocks,
+        selectedBlock: chosenBlocks.length === 1 ? chosenBlocks[0] : null,
+        blocks: chosenBlocks,
         overrides: {
           treeHeight: scenario.treeHeight,
           canopyWidth: scenario.canopyWidth,
@@ -268,7 +269,7 @@ export function useBlightModelSeries({
       results[scenario.id] = runBlightModel(
         startDate,
         endDate,
-        debouncedParams.growthStage === 'auto' ? 'bloom' : debouncedParams.growthStage,
+        'bloom',
         combinedSprays,
         weatherData,
         combinedIrrigation,
@@ -283,9 +284,7 @@ export function useBlightModelSeries({
         {
           includeProtection: true,
           phenologyMode: 'fixed',
-          ...(debouncedParams.growthStage === 'auto'
-            ? { stageFactorForDay: (date: Date) => autoStageFactor(date, budbreak) }
-            : {}),
+          stageFactorForDay: (date: Date) => hostStageFactor(date, budbreak, stagePin),
           useCanopyMicroclimate: canopy.useCanopyMicroclimate,
           useSecondaryLatency: sandboxUseSecondaryLatency,
         }
@@ -295,6 +294,7 @@ export function useBlightModelSeries({
   }, [
     debouncedParams,
     budbreak,
+    stagePin,
     sprayEvents,
     irrigationEvents,
     irrigationSystemType,
@@ -302,7 +302,7 @@ export function useBlightModelSeries({
     weatherData,
     activeTab,
     blocks,
-    selectedBlockId,
+    selectedBlockIds,
     scenarios,
     activeScenarioId,
     compareAllScenarios,
