@@ -48,6 +48,7 @@ export function BlightRisk() {
   const [showScoutWindows, setShowScoutWindows] = useState(true);
   const [showCheckSpray, setShowCheckSpray] = useState(true);
   const [showLatencyEruptions, setShowLatencyEruptions] = useState(false);
+  const [showHistoricalForecast, setShowHistoricalForecast] = useState(false);
   const [calculating, setCalculating] = useState(false);
   const [lastCalculated, setLastCalculated] = useState<Date | null>(new Date());
 
@@ -363,6 +364,12 @@ export function BlightRisk() {
           setShowCheckSpray={setShowCheckSpray}
           showLatencyEruptions={showLatencyEruptions}
           setShowLatencyEruptions={setShowLatencyEruptions}
+          showHistoricalForecast={showHistoricalForecast}
+          setShowHistoricalForecast={setShowHistoricalForecast}
+          forecastSorted={forecastSorted}
+          forecastScoutWindows={forecastScoutWindows}
+          todayStr={todayStr}
+          hasRealForecast={hasRealForecast}
           scoutWindows={historicalScoutWindows}
         />
       )}

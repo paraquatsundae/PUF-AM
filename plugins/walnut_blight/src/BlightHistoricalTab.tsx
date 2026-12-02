@@ -7,13 +7,14 @@ import {
   ComposedChart,
   Legend,
   Line,
+  ReferenceArea,
   ReferenceLine,
   ResponsiveContainer,
   Tooltip,
   XAxis,
   YAxis,
 } from 'recharts';
-import { seasonMonthsList, type BlightTimeRange } from './blightSeason';
+import { getCurrentSeasonStr, seasonMonthsList, type BlightTimeRange } from './blightSeason';
 import {
   INCUBATION_MAX_DAYS,
   INCUBATION_MIN_DAYS,
@@ -64,6 +65,12 @@ export function BlightHistoricalTab({
   setShowCheckSpray,
   showLatencyEruptions,
   setShowLatencyEruptions,
+  showHistoricalForecast,
+  setShowHistoricalForecast,
+  forecastSorted,
+  forecastScoutWindows,
+  todayStr,
+  hasRealForecast,
   scoutWindows,
 }: {
   selectedSeason: string;
@@ -98,16 +105,51 @@ export function BlightHistoricalTab({
   setShowCheckSpray: (next: boolean) => void;
   showLatencyEruptions: boolean;
   setShowLatencyEruptions: (next: boolean) => void;
+  showHistoricalForecast: boolean;
+  setShowHistoricalForecast: (next: boolean) => void;
+  forecastSorted: Array<DailyData & { stageThreat?: number; isForecast?: boolean; isPersistence?: boolean }>;
+  forecastScoutWindows: ScoutWindow[];
+  todayStr: string;
+  hasRealForecast: boolean;
   scoutWindows: ScoutWindow[];
 }) {
   const handleExportPDF = onExportPdf;
-  const scoutOnly = useMemo(() => windowsForShade(scoutWindows, 'scout'), [scoutWindows]);
-  const checkOnly = useMemo(() => windowsForShade(scoutWindows, 'check'), [scoutWindows]);
+  const isCurrentSeason = selectedSeason === getCurrentSeasonStr(new Date(`${todayStr}T12:00:00`));
+  const forecastTail = showHistoricalForecast && isCurrentSeason;
+  const chartWindows = useMemo(() => {
+    if (!forecastTail) return scoutWindows;
+    const seen = new Set(scoutWindows.map((window) => `${window.checkSpray}:${window.startDate}:${window.endDate}`));
+    return [
+      ...scoutWindows,
+      ...forecastScoutWindows.filter((window) => !seen.has(`${window.checkSpray}:${window.startDate}:${window.endDate}`)),
+    ];
+  }, [forecastTail, scoutWindows, forecastScoutWindows]);
+  const scoutOnly = useMemo(() => windowsForShade(chartWindows, 'scout'), [chartWindows]);
+  const checkOnly = useMemo(() => windowsForShade(chartWindows, 'check'), [chartWindows]);
   const plottedHistory = useMemo(() => {
     const sorted = [...chartData].sort((a, b) => a.timestamp - b.timestamp);
+    const seen = new Set(sorted.map((day) => day.fullDate));
+    const extended: Array<(typeof sorted)[number] & { isForecast?: boolean; isPersistence?: boolean }> = forecastTail
+      ? [
+          ...sorted,
+          ...forecastSorted.filter((day) => !seen.has(day.fullDate) && (day.isForecast || day.isPersistence)),
+        ].sort((a, b) => a.timestamp - b.timestamp)
+      : sorted;
     const visible = [...(showScoutWindows ? scoutOnly : []), ...(showCheckSpray ? checkOnly : [])];
-    return visible.length > 0 ? attachScoutNotes(sorted, visible) : sorted;
-  }, [chartData, scoutOnly, checkOnly, showScoutWindows, showCheckSpray]);
+    return visible.length > 0 ? attachScoutNotes(extended, visible) : extended;
+  }, [chartData, forecastSorted, forecastTail, scoutOnly, checkOnly, showScoutWindows, showCheckSpray]);
+  const forecastHue = useMemo(() => {
+    if (!forecastTail) return null;
+    const tail = plottedHistory.filter((day) => day.isForecast || day.isPersistence);
+    if (tail.length === 0) return null;
+    const lastObserved = [...plottedHistory].reverse().find((day) => !day.isForecast && !day.isPersistence);
+    const startTs = lastObserved && lastObserved.timestamp < tail[0].timestamp ? lastObserved.timestamp : tail[0].timestamp;
+    return {
+      startTs,
+      endTs: tail[tail.length - 1].timestamp,
+      label: hasRealForecast ? 'Forecast' : 'Persistence',
+    };
+  }, [forecastTail, plottedHistory, hasRealForecast]);
   return (
         <div className="space-y-6 animate-in fade-in duration-300">
           <p className="text-xs text-slate-500 flex items-center gap-1.5">
@@ -297,7 +339,7 @@ export function BlightHistoricalTab({
                   <div>
                     <h2 className="text-xl font-bold text-slate-900">Historical blight pressure</h2>
                     <p className="text-sm text-slate-500 mt-1">
-                      {riskView === 'tree' ? 'Tree-stage risk' : 'Raw Ji risk'} (red) for {timeRange === 'Custom' ? `${seasonMonthsList[customStartMonth]} - ${seasonMonthsList[customEndMonth]}` : `past ${timeRange}`} · Season {selectedSeason}. Dashed grey is the other view. Amber line = symptom pressure ({INCUBATION_MIN_DAYS}–{INCUBATION_MAX_DAYS} d). Hazard stripes are scout days; fluoro green is a spray check.
+                      {riskView === 'tree' ? 'Tree-stage risk' : 'Raw Ji risk'} (red) for {timeRange === 'Custom' ? `${seasonMonthsList[customStartMonth]} - ${seasonMonthsList[customEndMonth]}` : `past ${timeRange}`} · Season {selectedSeason}. Dashed grey is the other view. Amber line = symptom pressure ({INCUBATION_MIN_DAYS}–{INCUBATION_MAX_DAYS} d). Hazard stripes are scout days; fluoro green is a spray check.{forecastTail ? ' Blue tint is forecast, not observed history.' : ''}
                     </p>
                   </div>
                   <div className="flex flex-wrap items-center gap-4">
@@ -322,6 +364,26 @@ export function BlightHistoricalTab({
                       checked={showLatencyEruptions}
                       onChange={setShowLatencyEruptions}
                     />
+                    <div
+                      className="flex items-center gap-2 bg-slate-100 px-3 py-1.5 rounded-lg"
+                      title={
+                        isCurrentSeason
+                          ? 'Add the coming days after the last observation. The blue tint is forecast, not history.'
+                          : 'Forecast can only be added on the current season.'
+                      }
+                    >
+                      <input
+                        type="checkbox"
+                        id="historical-forecast"
+                        checked={forecastTail}
+                        disabled={!isCurrentSeason}
+                        onChange={(e) => setShowHistoricalForecast(e.target.checked)}
+                        className="w-4 h-4 text-sky-600 rounded focus:ring-sky-500 disabled:opacity-40"
+                      />
+                      <label htmlFor="historical-forecast" className="text-sm font-medium text-slate-700 cursor-pointer whitespace-nowrap">
+                        Forecast
+                      </label>
+                    </div>
                     <div className="flex items-center gap-2 bg-slate-100 px-3 py-1.5 rounded-lg flex-1 sm:flex-none justify-center sm:justify-start">
                       <input 
                         type="checkbox" 
@@ -416,6 +478,24 @@ export function BlightHistoricalTab({
                       />
                       <Tooltip content={<BlightChartTooltip showScoutNote={showScoutWindows || showCheckSpray} />} />
                       <Legend verticalAlign="top" height={showLatencyEruptions ? 52 : 36} iconType="circle" />
+                      {forecastHue && forecastHue.endTs > forecastHue.startTs && (
+                        <ReferenceArea
+                          x1={forecastHue.startTs}
+                          x2={forecastHue.endTs}
+                          zIndex={0}
+                          ifOverflow="hidden"
+                          fill="#bfdbfe"
+                          fillOpacity={0.55}
+                          stroke="none"
+                          label={{
+                            value: forecastHue.label,
+                            position: 'insideTop',
+                            fill: '#0369a1',
+                            fontSize: 10,
+                            fontWeight: 'bold',
+                          }}
+                        />
+                      )}
                       <ReferenceLine
                         y={JI_WATCH_THRESHOLD}
                         stroke="#f59e0b"
