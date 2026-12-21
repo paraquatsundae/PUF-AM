@@ -17,6 +17,7 @@ Related plans (not duplicated here):
 | [`APK_FREENET_HOST.md`](APK_FREENET_HOST.md) | Freenet **network pack** inside the APK — isolated process, Join + Send; native PUT spike |
 | [`PLUGIN_AUTHORING.md`](PLUGIN_AUTHORING.md) | How to add a crop pack (file list). Start here; contract is `CROP_PACK_PLUGIN.md` |
 | [`FARM_MESSAGING.md`](FARM_MESSAGING.md) | Farm pack `farm_feed` (not a crop). Phase 0 + Phase 1 farm chat shipped 2026-09-15 |
+| [`FINANCIALS_AND_INPUTS.md`](FINANCIALS_AND_INPUTS.md) | Farm pack `financials` (not core, not a crop). Ledger paths stay `financial_transactions` and `inventory` |
 | [`CROP_PACK_PLUGIN.md`](CROP_PACK_PLUGIN.md) | Crop-pack UI/settings seam (not Freenet) — gates, modules, pack surfaces |
 | [`BLIGHT_ENGINE_PLUGIN.md`](BLIGHT_ENGINE_PLUGIN.md) | Walnut blight pack settings home (reference crop pack) |
 | [`FREENET_OPERATOR_FLOW.md`](FREENET_OPERATOR_FLOW.md) §9 | Contribute vs communicate, what is published, what is sealed, what is not on Freenet (merged 2026-09-10; original archived) |
@@ -47,21 +48,23 @@ Related plans (not duplicated here):
 | **PUF-FN** | Future product name for the **Freenet client unit** when `units/puf-freenet-host/` forks into its own repo (in-app plugin today → standalone repo later) | Current mist storage unit (`mist-freenet`) or the host unit's present package name; not a shipping product yet |
 | **Crop pack** / **pack plugin** | Optional farm capability: catalog id, modules, routes, pack settings UI ([`CROP_PACK_PLUGIN.md`](CROP_PACK_PLUGIN.md); code in `plugins/<id>/src/`, discovered by `src/packs/registry.ts`) | Freenet host plugin, Capacitor plugin, npm marketplace install; farm feed (not a crop) |
 | **Farm pack** (`.pufom`) | Files & backup **export/import** — one compressed `.pufom` shelf. Existing UI: “Export farm pack” / “Import farm pack” | A Settings → Plugins row; farm feed |
-| **Farm pack** (plugin kind) | Docs/schema name for a **whole-farm** (not crop) capability. Id **`farm_feed`**: farm feed + For you ([`FARM_MESSAGING.md`](FARM_MESSAGING.md)). Same discovery as crop packs. Settings `category` is `generic`. Manifest `kind: farm`. **UI label is “Farm feed”** — never “Install farm pack” (that phrase is the `.pufom`). Phase 0 + Phase 1 farm chat shipped 2026-09-15. | Crop pack; Freenet **network pack**; `.pufom` export; do not put this UI in `freenet_host` |
+| **Farm pack** (plugin kind) | Docs/schema name for a **whole-farm** (not crop) capability. Ids **`farm_feed`** (farm feed + For you, [`FARM_MESSAGING.md`](FARM_MESSAGING.md)) and **`financials`** (paddock books, [`FINANCIALS_AND_INPUTS.md`](FINANCIALS_AND_INPUTS.md)). Same discovery as crop packs. Settings `category` is `generic`. Manifest `kind: farm`. **UI labels are “Farm feed” and “Financials”** — never “Install farm pack” (that phrase is the `.pufom`). | Crop pack; Freenet **network pack**; `.pufom` export; do not put this UI in `freenet_host` |
 | **Network pack** | Operator name for Freenet under Settings → Plugins → Network & storage. Code `kind` stays `system` (`freenet_host`). Ships in the app — not a zip Install | Crop pack; farm pack (`farm_feed`); `plugins/` zip drop |
 | **Freenet node** | Bundled `freenet` / APK `:freenet` / an attached Freenet 0.2 listener on `:7509` | LAN hub. Do **not** say “Freenet hub” |
 | **LAN hub** | Desktop Express on the shed Wi‑Fi for paired tablets (`.pufom` shelf, join tickets) | A Freenet node; Freenet Android Node |
 | **Walnut blight** | UI / pack label for pack id `walnut_blight` | Generic “plugin”; Freenet units |
+| **Prescription maps** | UI / pack label for pack id `prescription_map`. Module id `prescription`. Saved maps use folder `Rx_maps` | Weed RX; a Freenet plugin |
+| **Weed RX** | UI / pack label for pack id `weed_rx`. Saved drone maps use folder `Weed_rx` and stay out of the hand-drawn `Rx_maps` library | Prescription maps |
 
 **Brand source of truth (UI strings):** `src/brand.ts` — `APP_SHORT_NAME` = `PUF-AM`, `APP_NAME` = `PUF-Ag Manager`.
 
-**Two “plugin” words:** UI **Settings → Plugins** is the operator home for crop packs, the **farm pack** (`farm_feed`, under General), and the Freenet **network pack**. Docs still distinguish seams. Never implement a crop pack as a Freenet unit (or the reverse). Messaging is not a crop.
+**Two “plugin” words:** UI **Settings → Plugins** is the operator home for crop packs, the farm packs (`farm_feed` and `financials`, under General), and the Freenet **network pack**. Docs still distinguish seams. Never implement a crop pack as a Freenet unit (or the reverse). Messaging is not a crop.
 
 | UI | Meaning |
 |----|---------|
-| **Settings → Plugins** | Install/select crop packs; farm pack (`farm_feed`) under General; Freenet network pack under Network & storage |
+| **Settings → Plugins** | Install/select crop packs; farm packs **Farm feed** and **Financials** under General; Freenet network pack under Network & storage |
 | **Crop pack** / **pack plugin** | Optional farm capability (catalog + modules); zip Install |
-| **Farm pack** (plugin kind) | Docs/schema only. Settings tile says **Farm feed** (`farm_feed`). Do not reuse “farm pack” in that UI — `.pufom` already owns the phrase |
+| **Farm pack** (plugin kind) | Docs/schema only. Settings tiles say **Farm feed** (`farm_feed`) and **Financials** (`financials`). Do not reuse “farm pack” in that UI — `.pufom` already owns the phrase |
 | **Network pack** / **Freenet** | Chosen at farm create; day-to-day under Sync. Code `kind` is `system`, not `crop_pack` |
 
 **Former names (context only):** PUFOM = Orchard Manager; Sentinut = early Android publisher id.
@@ -69,6 +72,8 @@ Related plans (not duplicated here):
 **Decision — 2026-09-15:** Farm feed + For you is plugin kind **farm**, id **`farm_feed`**, not a crop pack and not inside `freenet_host`. Settings copy is **Farm feed**. Do not say “farm pack” in that UI — Files & backup already uses it for `.pufom`. [`FARM_MESSAGING.md`](FARM_MESSAGING.md). **Phase 0 + Phase 1 farm chat shipped.**
 
 **Decision — 2026-09-30:** Inside the Crop shell menu, a pack is either **Scout** or **Plan**. Scout is a field check (walnut blight, chill portions, wheat yield). Plan is a record or a budget (water, nutrition, drying). Harvest stays under **Records**. This is `navItems.section` (`scout` | `plan`) on a `groupId: 'crop'` item. It is not a Settings → Plugins `category`, not a new pack `kind`, and not a fifth phone-nav button. Field, records, and system items do not set a section.
+
+**Decision — 2026-12-21:** Prescription maps (`prescription_map`, module `prescription`) and Weed RX (`weed_rx`) are crop packs. Weed RX sits under Prescription maps in the Crop menu (`parentHref`). Saved hand-drawn maps use folder `Rx_maps`; drone maps use `Weed_rx`. A placed trace image can be saved as a reference layer: placement on the map document as `traceOverlay`, JPEG bytes in Storage.
 
 ---
 
@@ -197,6 +202,10 @@ Names and rename policy live here; **contents, authority, and how each store is 
 | Key | File |
 |-----|------|
 | `pufam.farmStoreBackend` | `farmStoreBackend.ts` |
+| `pufam.financialSeasonStart.{farmId}` | `plugins/financials/src/financialSettings.ts` — workshop copy of `settings/financial` (season start, fuel, wage pool). Hosted farms use the Firestore doc. Added 2026-12-07 (`FINANCIALS_AND_INPUTS.md`) |
+| `pufam.cropPlans.{farmId}` | `plugins/financials/src/cropPlanStore.ts` — workshop copy of `crop_plans`. Added 2026-12-07 |
+| `pufam.labourOperators.{farmId}` | `plugins/financials/src/labourStore.ts` — workshop copy of `labour_operators`. Added 2026-12-07 (`FINANCIALS_AND_INPUTS.md`) |
+| `pufam.labourEntries.{farmId}` | `plugins/financials/src/labourStore.ts` — workshop copy of `labour_entries`. Added 2026-12-07 (`FINANCIALS_AND_INPUTS.md`) |
 | `pufam.mist.session.v1` | `mistDeviceSession.ts` |
 | `pufam.mist.sessionMeta.v1` | `mistDeviceSession.ts`. Non-secret. Carries `cloudFarmId` when the sealed FarmSeed beside it belongs to a **hybrid** farm — the Firestore farm id this mist identity mirrors (`FREENET_NETWORK_PACK.md` §3). Added 2026-09-11 |
 | `pufam.mist.deviceKey` | `mistDeviceSession.ts` |
@@ -292,13 +301,20 @@ Top-level collections (production):
 | `farms/{farmId}/issues/{id}` | Active field issues. Optional `photos[]` (≤5); first/legacy `photoUrl` still points at `photo.jpg` |
 | `farms/{farmId}/archived_issues/{id}` | Archived issues |
 | `farms/{farmId}/blocks|pins|tracks|viewport/…` | Map geometry (cloud mirror) |
-| `farms/{farmId}/settings/{doc}` | e.g. `safety`, `model_params` |
+| `farms/{farmId}/settings/{doc}` | e.g. `safety`, `model_params`. `settings/financial` holds `currency`, `financialYearStart` (`MM-DD`), `defaultFuelPrice` (dollars per litre), `fuelLitresPerHa`, `defaultLabourRate` (wage pool in dollars; the key name stays), and `labourMode` (`pool` or `hours`). (`FINANCIALS_AND_INPUTS.md`) |
+| `farms/{farmId}/financial_transactions/{id}` | Income and expense lines. Optional `blockId`. Optional `referenceId` points at an inventory product when the line came from a product use |
+| `farms/{farmId}/budgets/{id}` | Category total for a calendar year. Not a crop price |
+| `farms/{farmId}/inventory/{id}` | Product library (seed, fertiliser, chemical). The collection exists; the library page is Phase 3 of `FINANCIALS_AND_INPUTS.md` |
+| `farms/{farmId}/crop_plans/{id}` | One crop on one block for one season: `season`, `blockId`, `crop`, `plantedHa`, optional `harvestedHa`, `tonnes`, and `soldTonnes`. The hectares on a block cannot exceed `areaHa`. Blank tonnes are not zero. Added 2026-12-07 (`FINANCIALS_AND_INPUTS.md`) |
+| `farms/{farmId}/labour_operators/{id}` | A person and their dollars per hour: `name`, `ratePerHour`. Added 2026-12-07 (`FINANCIALS_AND_INPUTS.md`) |
+| `farms/{farmId}/labour_entries/{id}` | Hours on one block for one operation in one season: `season`, `blockId`, `operation`, `operatorId`, `operatorName`, `ratePerHour`, `hours`. The rate is the one logged, not a live lookup. Overhead, not a transaction. Added 2026-12-07 (`FINANCIALS_AND_INPUTS.md`) |
 | `farms/{farmId}/harvests/{id}` | Harvest records |
 | `farms/{farmId}/wheat_yield/{blockId}` | Wheat yield scout for one paddock (head counts, hectolitre, deduction, hectares). One document per paddock. Added 2026-09-29 (`WHEAT_YIELD_PLUGIN.md`) |
 | `farms/{farmId}/wheat_yield_loss/{blockId}` | Crop assessment harvest-loss checks for one paddock. Each calculation has header width, spread width, crop, and drop trays. Optional `trays` lists trays made on the farm. One document per paddock. Does not replace the yield scout. Added 2026-10-29, drop trays 2026-10-30 (`WHEAT_YIELD_PLUGIN.md`) |
 | `farms/{farmId}/tasks/{id}` | Tasks |
 | `farms/{farmId}/presence/{uid}` | Crew GPS |
 | `farms/{farmId}/mapHighlights/{id}` | Map overlay highlights |
+| `farms/{farmId}/prescription_maps/{mapId}` | Prescription and reference maps. Optional `traceOverlay` holds a saved trace image URL, Storage path, opacity, and placement (`lat`, `lon`, `widthM`, `heightM`, `rotationDeg`). Image bytes are not in the document. Added 2026-12-21 |
 | `farms/{farmId}/farm_chat/log` | Whole-farm chat — **one** rolling document, last **5** live lines + sealed `dayBlob`. Not a `messages` collection. Added 2026-09-15 (`FARM_MESSAGING.md`) |
 | `farms/{farmId}/farm_chat/archive_index` | Capped list of archived chat dates (≤400). Admin read; getDoc on click. Added 2026-09-15 (`FARM_MESSAGING.md`) |
 | `farms/{farmId}/farm_chat_archives/{yyyy-mm-dd}` | One sealed (gzip + AEAD) chat day. Admin read; getDoc on click. Documented as `farm_chat/archives/{date}` — Firestore needs even path segments so the collection is `farm_chat_archives`. Added 2026-09-15 (`FARM_MESSAGING.md`) |
@@ -322,6 +338,7 @@ Top-level collections (production):
 | `farms/{farmId}/issues/{issueId}/photo.jpg` | First / legacy issue photo — **do not rename** |
 | `farms/{farmId}/issues/{issueId}/{photoId}.jpg` | Extra issue photos (same folder; `photoId` is opaque, never a paddock or person name) |
 | `farms/{farmId}/events/{eventId}/{photoId}.jpg` | Diary photos (wire `events`; UI still says diary) |
+| `farms/{farmId}/prescription_maps/{mapId}/overlay.jpg` | Saved trace image for a prescription reference layer. Added 2026-12-21 |
 
 Export zip is flat: `photos/{issueId}_{photoId}.jpg` and `photos/{eventId}_{photoId}.jpg`. Who / where / when live on the record (`createdAt`, `createdBy`, optional `blockId`, `directedAt*` only when the diary/highlight already has an assignee). Max **5** photos per issue and per event. Freenet: `mist/v1/farm/{id}/hot/photo/{issueId}/{photoId}` (legacy first photo stays `hot/photo/{issueId}`) and `mist/v1/farm/{id}/hot/photo/event/{eventId}/{photoId}` — HotKey only, never FarmSeed. **Planned 2026-09-15, not shipped:** multi-part additive keys `…/hot/photo/{issueId}/{photoId}/p/{i}` and `…/hot/photo/event/{eventId}/{photoId}/p/{i}` — [`FREENET_ISSUE_PHOTOS.md`](FREENET_ISSUE_PHOTOS.md). Do not rename the single-blob keys.
 

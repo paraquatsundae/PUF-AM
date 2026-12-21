@@ -35,7 +35,7 @@ PINs are stored as SHA-256 hashes in `access_pins/{hash}` (clients cannot read t
 | `farmer` | yes | no |
 | `viewer` | no (read-only) | no |
 
-**Farm catalog** (`farms/{farmId}.enabledModules`) — owner toggles in **Farm Management → Farm modules**. Always-on: dashboard, farm_management, farm_setup, settings. Optional: map, diary, blight, water, nutrition, harvest, financials. Missing field → all modules (backward compatible).
+**Farm catalog** (`farms/{farmId}.enabledModules`) — owner toggles in **Farm Management → Farm modules**. Always-on: dashboard, farm_management, farm_setup, settings. Optional: map, diary, blight, chill, wheat, water, nutrition, harvest, drying, prescription, weed_rx, farm_feed, financials. Missing field → all modules (backward compatible). Crop-pack modules appear only while that pack is active.
 
 **Worker grants** are a subset of the farm catalog. Nav uses `effectiveModules(role, user.modules, farm.enabledModules)`. Crop-pack tools (e.g. walnut blight) are omitted from PIN presets and the module picker when that pack is off.
 

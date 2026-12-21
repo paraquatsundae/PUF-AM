@@ -1,6 +1,6 @@
 # PUF-AM — Ag Manager
 
-Paddock-first farm tools for mixed enterprises — map areas and issues, diary plans, seasonal records, and optional crop packs (walnut blight / chill first).
+Paddock-first farm tools for mixed enterprises — map areas and issues, a shared diary, seasonal records, and optional packs (crop tools, prescription maps, weed RX, field bins, sensors, farm feed, financials). Freenet is a separate experimental network pack.
 
 **Repo:** [https://github.com/paraquatsundae/PUF-AM](https://github.com/paraquatsundae/PUF-AM) (local clone folder `PUF-AM`; the npm `name` is still `walnut-farm-manager` — see [`Plans/NAMING.md`](Plans/NAMING.md) §2).
 
@@ -20,9 +20,10 @@ Paddock-first farm tools for mixed enterprises — map areas and issues, diary p
 1. **Farm setup** — enterprises, people, mapped blocks (rarely changes).
 2. **Farm map** — draw paddocks/blocks, drop issue pins, optional offline basemap pack.
 3. **Farm diary** — plans, sprays, irrigation, nutrition applications, and work (system of record).
-4. **Blight risk** *(walnut blight pack)* — weather-linked infection risk when that crop pack is active.
-5. **Water & nutrition** — log applications to the diary; water budget lives on the Water page.
-6. **Harvest / drying** — yield under Records; dryer sessions under Crop.
+4. **Packs** — a farm admin turns tools on under **Settings → Plugins**. Crop checks (blight, chill, crop assessment) sit under Scout. Records and budgets (water, nutrition, drying) sit under Plan. Field bins and sensors sit with the field tools. Farm feed is on unless an admin hides it.
+5. **Blight risk** *(walnut blight pack)* — Ji infection risk from the farm's bud-burst date, when that pack is installed.
+6. **Water & nutrition** — log applications to the diary; water budget lives on the Water page.
+7. **Harvest / drying** — yield under Records; dryer sessions under Crop. Crop assessment (wheat head counts and drop-tray harvest loss) is its own pack.
 
 Home shows open issues and plans (plus a blight snapshot when the walnut pack is on). Financials and team tools remain under Records / System.
 
@@ -30,7 +31,13 @@ Home shows open issues and plans (plus a blight snapshot when the walnut pack is
 
 * **Farm map** — Areas (blocks / paddocks), pins, tracks; issue → diary plan loop; offline map packs (Capacitor).
 * **Farm diary** — Spray, water, nutrition, and work plans with filters and CSV export.
-* **Crop packs** — Optional tools installed by farm admins under **Settings → Plugins**. Crop tools: walnut blight, chill portions, drying. General: water, nutrition, harvest. Freenet is listed under Network & storage. See [adding a crop pack](#adding-a-crop-pack) for developers.
+* **Packs** — Optional tools a farm admin installs under **Settings → Plugins**. Crop and field tools: walnut blight, chill portions, crop assessment, drying, water, nutrition, harvest, prescription maps, weed RX, field bins, sensors. Farm feed and financials are farm packs. Farm feed is on unless hidden. Financials stays on the admin grant. Freenet is a network pack, not a crop pack, and is not loaded on the hosted site. See [adding a pack](#adding-a-crop-pack).
+* **Field bins** *(field bins pack)* — Place bins, tip with a chaser, load a truck, and keep a load diary. Filling from records which paddock a bin is being filled from without rewriting earlier loads.
+* **Sensors** *(sensors pack)* — Name weather, soil, and irrigation pins and show which paddocks their coverage reaches. The pins stay on the map if the pack is removed.
+* **Crop assessment** *(wheat yield pack)* — Wheat head-count yield, and harvest loss from drop trays.
+* **Prescription maps** *(prescription map pack)* — Draw variable-rate zones, save them under `Rx_maps`, and export a John Deere shapefile. A placed trace image can be saved as a reference layer.
+* **Weed RX** *(weed RX pack)* — Turn geotagged drone photos into a spot prescription. Weed RX sits under Prescription maps in the Crop menu.
+* **Financials** *(financials farm pack)* — Paddock costs, revenue, crop plan, and labour. An admin sees it; a field PIN needs `financials` on the grant.
 * **Water** *(water pack)* — Irrigation logging + seasonal ML budget on the Water page.
 * **Nutrition** *(nutrition pack)* — Application diary (product, rate, N/P/K); soil lab XLSX import deferred.
 * **Harvest** *(harvest pack)* — Per-block yield folders under Records.
@@ -138,7 +145,7 @@ Full index (every plan, its status, and where archived docs went): [`Plans/READM
 | [`Plans/LOCAL_DATA_STORAGE.md`](Plans/LOCAL_DATA_STORAGE.md) | Every local store — IndexedDB, localStorage, Firestore paths, Android sandbox, Electron `userData`, LAN shelves — and which are authoritative rather than cache. |
 | [`Plans/DEPLOY_CLOUD_RUN.md`](Plans/DEPLOY_CLOUD_RUN.md) § Android dev builds | Emulator / LAN / packaged APK workflows (offline-basemap history archived) |
 | [`Plans/DPIRD_CACHE_FRESHNESS.md`](Plans/DPIRD_CACHE_FRESHNESS.md) | DPIRD overcall leftovers: `ensure-cache` 2-hour skip, dryer hourly proxy, chill completed-season freeze. |
-| [`Plans/DAY_RUN_2026_09_15.md`](Plans/DAY_RUN_2026_09_15.md) | **Today (2026-09-15):** leftover 0.0.2 GitHub drafts, codebase health, focused security, chill portions, then Freenet photos (packet size) |
+| [`Plans/README.md`](Plans/README.md) | Index of every plan. September 2026 day-runs are closed; do not treat them as the current task list |
 | [`Plans/FREENET_OPERATOR_FLOW.md`](Plans/FREENET_OPERATOR_FLOW.md) | Freenet start / send / join / People as the code stands today (experimental). Known holes §8; what is on Freenet §9 |
 | [`Plans/FREENET_NETWORK_PACK.md`](Plans/FREENET_NETWORK_PACK.md) | The app's own Freenet client as a per-farm **network pack** on desktop and Android; native PUT everywhere; hybrid mirror for cloud farms. |
 | [`Plans/APK_FREENET_HOST.md`](Plans/APK_FREENET_HOST.md) | Android host detail for the above (isolated process, Join + Send). Native PUT spike GO. |

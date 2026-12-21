@@ -5,7 +5,7 @@
 **Date:** 2026-09-03  
 **Contract / history:** [`CROP_PACK_PLUGIN.md`](CROP_PACK_PLUGIN.md)  
 **Limits / debug / audit:** [`CODEBASE_HEALTH.md`](CODEBASE_HEALTH.md)  
-**Not this:** Freenet / network pack ([`NAMING.md`](NAMING.md) §1) — a `kind: network` pack follows [`NETWORK_PACK_PLUGIN.md`](NETWORK_PACK_PLUGIN.md) instead (same folder layout and discovery, no modules, host capability, per-farm enable). **Also not this:** farm feed / For you — that is a **farm pack** (`farm_feed`), not a crop pack and not `freenet_host`. Plan: [`FARM_MESSAGING.md`](FARM_MESSAGING.md). Copy chill portions **shape**; `kind`/`category` stay farm / `generic`. **Phase 0 + Phase 1 farm chat shipped 2026-09-15.**  
+**Not this:** Freenet / network pack ([`NAMING.md`](NAMING.md) §1) — a `kind: network` pack follows [`NETWORK_PACK_PLUGIN.md`](NETWORK_PACK_PLUGIN.md) instead (same folder layout and discovery, no modules, host capability, per-farm enable). **Also not this:** farm feed / For you and financials — those are **farm packs** (`farm_feed`, `financials`), not crop packs and not `freenet_host`. Plans: [`FARM_MESSAGING.md`](FARM_MESSAGING.md), [`FINANCIALS_AND_INPUTS.md`](FINANCIALS_AND_INPUTS.md). Copy chill portions **shape**; `kind`/`category` stay farm / `generic`. Farm feed Phase 0 + Phase 1 shipped 2026-09-15. Financials moved out of core 2026-12-07.  
 **Layout change done (2026-09-03):** [`PLUGIN_PACK_LAYOUT.md`](PLUGIN_PACK_LAYOUT.md) moved every pack's code from `src/packs/<id>/` + `src/components/<id>/` into `plugins/<id>/src/`, and `registry.ts` now discovers packs instead of listing them — **a pack's code is one folder, and its UI wires itself.** Routes, nav and surfaces need no edit to `src/packs/registry.ts`, `App.tsx` or `navConfig.ts`. You still hand-add the three `shared/` pieces in §2–§4 below — the adapter, the module id, and the catalog row — so "no core edit" is true of the UI wiring, not of the whole job. Folding those in is Phase 2. Still statically compiled: discovery is a build-time glob, so the "Must not → hot-load" rule below **stands**.
 
 **Decision — 2026-09-15:** chill weather reference brought in line with the current DPIRD path (day-run §3). Copy [`plugins/chill_portions/`](../plugins/chill_portions/), **not** walnut blight. `DPIRD_API_KEY` is server-only — never `VITE_DPIRD_API_KEY`. A BYO owner's key is never in Firestore, the client, or George's Secret Manager. A BYO farm with no weather endpoint fails closed (never falls back to `am.pufworks.farm`). Details under § Template pack.
@@ -112,7 +112,7 @@ Never put a pack module in `ALWAYS_ON_MODULES`. Kind `farm` (`farm_feed`) uses `
 
 **Crop pack:** `shared/farm/cropPacks.ts` — import the adapter, append to `CROP_PACK_IDS` / `CROP_PACKS`.
 
-**Farm pack** (not a crop — `farm_feed`): `shared/farm/farmPacks.ts` — append to `FARM_PACK_IDS` / `FARM_PACKS`. Same Install map (`cropPacks` on the farm doc). Do not put a farm pack on `CROP_PACKS`.
+**Farm pack** (not a crop — `farm_feed`, `financials`): `shared/farm/farmPacks.ts` — append to `FARM_PACK_IDS` / `FARM_PACKS`. Same Install map (`cropPacks` on the farm doc). Do not put a farm pack on `CROP_PACKS`. Financials is not in `FARM_KIND_MEMBER_MODULES`; a field PIN still needs `financials` on the grant.
 
 For a crop pack in `shared/farm/cropPacks.ts`:
 

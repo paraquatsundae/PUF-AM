@@ -166,9 +166,10 @@ export function PluginsPanel({
           Plugins
         </h2>
         <p className="text-sm text-slate-600 leading-relaxed max-w-2xl">
-          Install optional tools for this farm — crop packs (blight, chill, drying), Farm feed
-          under General, and ops packs (water, nutrition, harvest). Freenet is under Network &
-          storage. Install updates
+          Install optional tools for this farm. Crop and field tools include blight, chill, crop assessment,
+          drying, water, nutrition, harvest, prescription maps, weed RX, field bins, and sensors. Farm feed
+          and financials are under General. Farm feed is on unless an admin hides it. Financials stays on the
+          admin grant. Freenet is under Network & storage and is not a crop tool. Install updates
           the farm catalog; existing farmer PINs do not get the new page until you grant the
           module under{' '}
           <Link to="/farm-management" className="text-emerald-700 font-semibold hover:underline">

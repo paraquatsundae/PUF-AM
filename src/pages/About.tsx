@@ -1,6 +1,6 @@
 import React from 'react';
 import { Link } from 'react-router-dom';
-import { Map, Activity, BookOpen, Tractor, Warehouse, ExternalLink, Droplets } from 'lucide-react';
+import { Map, Activity, BookOpen, Tractor, Warehouse, ExternalLink, Droplets, Plug } from 'lucide-react';
 import { motion } from 'motion/react';
 import { getAppUrl, hasPublishedAppUrl } from '../lib/appUrl';
 import { APP_BLURB, APP_FULL_NAME, APP_LOGO_SRC, APP_NAME, APP_VERSION, APP_WORKSHOP } from '../brand';
@@ -38,7 +38,7 @@ export function About() {
         to: '/blight',
         icon: Activity,
         title: '4. Blight risk',
-        blurb: 'Walnut crop pack: weather-driven threat index; historical / forecast / sandbox.',
+        blurb: 'Walnut blight pack: Ji infection risk from bud burst, plus chill portions. Historical, forecast, and sandbox.',
         walnutOnly: true,
       },
       {
@@ -59,7 +59,7 @@ export function About() {
   ).filter((item) => !item.walnutOnly || hasWalnutPack);
 
   return (
-    <div className="p-4 sm:p-6 max-w-5xl mx-auto space-y-12 pb-20 bg-slate-50">
+    <div className="p-4 sm:p-6 w-full min-w-0 space-y-12 pb-20 bg-slate-50">
       {/* Header */}
       <motion.div 
         initial={{ opacity: 0, y: 20 }}
@@ -74,7 +74,7 @@ export function About() {
           {APP_FULL_NAME} — {APP_BLURB}{' '}
           {hasWalnutPack
             ? 'This farm has the walnut crop pack on (blight risk and chill).'
-            : 'Orchard, broadacre, grazing, hort, and aquaculture share the same map → diary loop; crop packs unlock only when that enterprise is configured.'}{' '}
+            : 'Orchard, broadacre, grazing, hort, and aquaculture share the same map → diary loop. Extra tools are packs a farm admin installs; they are not switched on by farm type alone.'}{' '}
           Built and maintained by one grower-developer, not a research lab.
         </p>
       </motion.div>
@@ -87,8 +87,9 @@ export function About() {
         </h2>
         <p className="text-sm text-slate-600 max-w-3xl">
           Day-to-day use is built around areas on the map and a shared Farm Diary — the same loop whether you run
-          tree crops, paddocks, water zones, or dams. Specialist pages (water, harvest, optional crop packs) are
-          thin logging or decision screens on top of that, not separate control systems.
+          tree crops, paddocks, water zones, or dams. Specialist pages — water, harvest, field bins, crop
+          assessment, and the other packs — are thin logging or decision screens on top of that, not separate
+          control systems. A farm admin turns those on under Settings → Plugins.
         </p>
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
           {workflowItems.map((item) => (
@@ -113,25 +114,61 @@ export function About() {
         </p>
       </section>
 
-      {!hasWalnutPack && (
-        <section className="bg-white border border-slate-200 rounded-2xl p-6 space-y-3">
-          <h2 className="text-lg font-bold text-slate-900">Optional crop packs</h2>
+      <section className="space-y-4">
+        <h2 className="text-2xl font-bold text-slate-900 flex items-center gap-2">
+          <Plug className="w-6 h-6 text-emerald-600" />
+          Plugins
+        </h2>
+        <p className="text-sm text-slate-600 max-w-3xl leading-relaxed">
+          The farm map and the diary are the core of the app. The other menu pages are packs for this farm.
+          Farm admins install, activate, hide, or remove them under{' '}
+          <Link to="/settings?tab=plugins" className="font-semibold text-emerald-700 hover:underline">
+            Settings → Plugins
+          </Link>
+          . Installing adds the page to the farm. People who already joined with a PIN do not see it until an
+          admin grants that module, or mints a new PIN.
+        </p>
+        <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
+          <div className="bg-white p-4 rounded-xl border border-slate-200">
+            <h3 className="text-sm font-bold text-slate-900">Crop and field tools</h3>
+            <p className="text-xs text-slate-500 mt-1 leading-relaxed">
+              Walnut blight, chill portions, crop assessment, drying, water, nutrition, harvest,
+              prescription maps, and weed RX. Field bins and sensors sit with the field tools: bins you fill,
+              and weather, soil, or irrigation pins. Crop checks are under Scout; records and budgets are under Plan.
+            </p>
+          </div>
+          <div className="bg-white p-4 rounded-xl border border-slate-200">
+            <h3 className="text-sm font-bold text-slate-900">Farm feed and financials</h3>
+            <p className="text-xs text-slate-500 mt-1 leading-relaxed">
+              Farm feed is the whole-farm feed and chat. It is on for everyone unless an admin hides it.
+              Financials is the paddock books. An admin sees it; a field PIN needs financials on the grant.
+              Neither is a crop tool and neither is Freenet.
+            </p>
+          </div>
+          <div className="bg-white p-4 rounded-xl border border-slate-200">
+            <h3 className="text-sm font-bold text-slate-900">Freenet</h3>
+            <p className="text-xs text-slate-500 mt-1 leading-relaxed">
+              Experimental network storage for a desktop or phone that is running a node. The hosted site does
+              not turn a Freenet node on. It is not a crop pack.
+            </p>
+          </div>
+        </div>
+        <p className="text-sm text-slate-600 max-w-3xl leading-relaxed">
+          Removing a pack takes its own settings off the farm. Map pins, diary rows, and paddocks stay.
+        </p>
+        <div className="bg-white border border-slate-200 rounded-2xl p-6 space-y-2">
+          <h3 className="text-sm font-bold text-slate-900">For developers</h3>
           <p className="text-sm text-slate-600 leading-relaxed">
-            The first deep pack is <strong>walnut</strong>: blight risk, winter chill targets, and Ji-model
-            methodology under Blight risk. Install it under Settings → Plugins. Farm setup (orchard/tree +
-            walnut) or a walnut paddock on the map is an eligibility hint, not an auto-install. Invite PIN
-            presets and Farm modules hide blight until the pack is installed so workers never see walnut-only
-            tools.
+            A pack is a folder, <span className="font-mono text-xs">plugins/&lt;id&gt;/</span>, with a{' '}
+            <span className="font-mono text-xs">plugin.json</span> and the page in{' '}
+            <span className="font-mono text-xs">src/</span>. The app finds those folders when it is built. It
+            does not load a zip while it is running. Crop tools, Farm feed, and Freenet share that folder and
+            stay different kinds — do not treat a crop pack as a Freenet plugin. Copy chill portions or water,
+            not walnut blight. The file list is{' '}
+            <span className="font-mono text-xs">Plans/PLUGIN_AUTHORING.md</span>.
           </p>
-          <p className="text-sm text-slate-600 leading-relaxed">
-            Turn it on in{' '}
-            <Link to="/settings?tab=plugins" className="font-semibold text-emerald-700 hover:underline">
-              Settings → Plugins
-            </Link>
-            . Farm type and paddock species live under Farm setup.
-          </p>
-        </section>
-      )}
+        </div>
+      </section>
 
       {hasWalnutPack && (
         <section className="bg-white border border-slate-200 rounded-2xl p-6 space-y-3">

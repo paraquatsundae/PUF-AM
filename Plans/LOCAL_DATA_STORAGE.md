@@ -157,7 +157,10 @@ Authoritative for a **Firebase farm**. Reproduced from [`NAMING.md`](NAMING.md) 
 | `farms/{farmId}/issues/{id}` | Active field issues |
 | `farms/{farmId}/archived_issues/{id}` | Archived issues |
 | `farms/{farmId}/blocks\|pins\|tracks\|viewport/…` | Map geometry cloud mirror |
-| `farms/{farmId}/settings/{doc}` | e.g. `safety`, `model_params` |
+| `farms/{farmId}/settings/{doc}` | e.g. `safety`, `model_params`, `financial` |
+| `farms/{farmId}/financial_transactions/{id}`, `inventory/{id}`, `budgets/{id}` | Financials ledger, product library, category budgets |
+| `farms/{farmId}/crop_plans/{id}`, `labour_operators/{id}`, `labour_entries/{id}` | Season crop plan and labour hours |
+| `farms/{farmId}/prescription_maps/{mapId}` | Prescription, reference, and weed RX maps. Optional `traceOverlay` is the saved trace placement; image bytes stay in Storage |
 | `farms/{farmId}/harvests/{id}`, `tasks/{id}` | Harvest records, tasks |
 | `farms/{farmId}/presence/{uid}` | Crew GPS |
 | `farms/{farmId}/environmental_cache/{key}` | Per-farm environment cache |
@@ -167,7 +170,7 @@ Authoritative for a **Firebase farm**. Reproduced from [`NAMING.md`](NAMING.md) 
 | `access_pins/{hash}` | Invite PIN hashes — **admin SDK only** |
 | `chill_cache/{station-season}`, `weather_cache/…` | Shared aggregates, DPIRD cache |
 
-Firebase Storage holds issue photos at `farms/{farmId}/issues/{issueId}/{photoId}.jpg` (`photo.jpg` is first/legacy) and diary photos at `farms/{farmId}/events/{eventId}/{photoId}.jpg`, uploaded from `pufom_photo_outbox`. Max 5 per issue and per event. Who / where / when live on the record, not in the file name.
+Firebase Storage holds issue photos at `farms/{farmId}/issues/{issueId}/{photoId}.jpg` (`photo.jpg` is first/legacy) and diary photos at `farms/{farmId}/events/{eventId}/{photoId}.jpg`, uploaded from `pufom_photo_outbox`. Max 5 per issue and per event. Who / where / when live on the record, not in the file name. A saved prescription trace image lives at `farms/{farmId}/prescription_maps/{mapId}/overlay.jpg`.
 
 **Decision — 2026-09-14 (photos: keep path, ≤5 per issue, diary/events, record metadata + stable file id, flat export + Freenet-miss warning).** Do not rename `photo.jpg`. Diary wire is `events`. Freenet event slots are HotKey-only under `hot/photo/event/{eventId}/…`. Export zip is flat (`photos/{id}_{photoId}.jpg`); warn when the index / `hasPhoto` says a photo exists but this device has no JPEG in `pufam_issue_photos`. See [`NAMING.md`](NAMING.md) §8 and [`FREENET_NETWORK_PACK.md`](FREENET_NETWORK_PACK.md).
 

@@ -1,10 +1,10 @@
 # PUF-AM local plugin packages
 
-**Adding a pack to the app:** [`Plans/PLUGIN_AUTHORING.md`](../Plans/PLUGIN_AUTHORING.md). A zip here is catalog + optional engine defaults. It does **not** register routes or appear under Settings → Plugins until `cropPacks.ts` lists the id.
+**Adding a pack to the app:** [`Plans/PLUGIN_AUTHORING.md`](../Plans/PLUGIN_AUTHORING.md). The folder is the pack. `src/packs/registry.ts` discovers `plugins/*/src/index.ts` at build time, so a new page does not need a line in the registry. Settings → Plugins still lists only ids that have a catalog row in `shared/farm/` (`cropPacks.ts` or `farmPacks.ts`). Unpacking a zip refreshes files on disk; it does not register a pack until the next build, and it does not add that catalog row.
 
-**Layout change done (2026-09-03):** [`Plans/PLUGIN_PACK_LAYOUT.md`](../Plans/PLUGIN_PACK_LAYOUT.md). Each pack's React code now lives beside its manifest in `plugins/<id>/src/`, and `src/packs/registry.ts` discovers it at build time. Still statically compiled — hot-load stays out of scope.
+**Layout change done (2026-09-03):** [`Plans/PLUGIN_PACK_LAYOUT.md`](../Plans/PLUGIN_PACK_LAYOUT.md). Each pack's React code lives beside its manifest in `plugins/<id>/src/`. Still statically compiled — hot-load stays out of scope.
 
-This means a folder here and a zip here are no longer the same thing. The folder is the pack: manifest, engine defaults, **and** source. The zip is a distribution artifact, and unpacking one only refreshes files on disk — the app picks up any `src/` at the next build, not at runtime.
+Packs shipped in the app today: walnut blight, chill portions, crop assessment, drying, water, nutrition, harvest, prescription maps, weed RX, field bins, sensors, farm feed and financials (`kind: farm`), and Freenet (`kind: network`). Crop packs, farm packs, and the network pack share this folder and are not the same kind of plugin.
 
 Drop **`{packId}.zip`** files here. Each zip must contain a root **`plugin.json`** (or one top-level folder `{packId}/plugin.json`).
 

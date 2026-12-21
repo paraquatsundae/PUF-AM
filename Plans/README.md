@@ -1,6 +1,6 @@
 # Plans index
 
-**Product:** PUF-AM — Ag Manager · **Updated:** 2026-09-15 evening (16 Sep day-run: health + structure; Linux↔APK chat parked) · 2026-09-15 (farm messaging is farm pack `farm_feed`, not core) · 2026-09-15 (farm messaging: feed + directed For you; DMs deferred) · 2026-09-15 (park Freenet photos; next: in-farm messaging) · 2026-09-15 (day-run: health + security + chill, then Freenet photos planned) · 2026-09-14 (three-device Bones milestone; bake 0.0.2) · 2026-09-10 consolidation: 37 docs → 20 live + 4 reference + 2 logs + 13 archived
+**Product:** PUF-AM — Ag Manager · **Updated:** 2026-12-21 (prescription maps, weed RX, financials pack docs) · 2026-12-07 (financials and input library plan) · 2026-11-13 (About, README, and pack notes caught up with field bins, sensors, crop assessment, and the pack kinds) · 2026-09-15 evening (16 Sep day-run: health + structure; Linux↔APK chat parked) · 2026-09-15 (farm messaging is farm pack `farm_feed`, not core) · 2026-09-15 (farm messaging: feed + directed For you; DMs deferred) · 2026-09-15 (park Freenet photos; next: in-farm messaging) · 2026-09-15 (day-run: health + security + chill, then Freenet photos planned) · 2026-09-14 (three-device Bones milestone; bake 0.0.2) · 2026-09-10 consolidation: 37 docs → 20 live + 4 reference + 2 logs + 13 archived
 
 One row per document. Status: **Live spec** (describes current behaviour; code depends on it) · **Active plan** (open work) · **Reference** (finished; cited by `§` number from source — headings frozen) · **Log** (append-only) · **Archived** (closed; kept for history under [`archive/`](archive/INDEX.md)).
 
@@ -32,13 +32,16 @@ Agents: read the repo-root [`AGENTS.md`](../AGENTS.md) first, then whichever row
 
 | Doc | Status | Purpose |
 |-----|--------|---------|
-| [`PLUGIN_AUTHORING.md`](PLUGIN_AUTHORING.md) | Live spec | Start here to add a crop pack: files, `plugin.json`, what Install does, **template pack (chill portions)**. **Farm feed** is a **farm pack** (`farm_feed`, `kind: farm`), not a crop — Phase 0 shipped 2026-09-15; [`FARM_MESSAGING.md`](FARM_MESSAGING.md) |
+| [`PLUGIN_AUTHORING.md`](PLUGIN_AUTHORING.md) | Live spec | Start here to add a crop pack: files, `plugin.json`, what Install does, **template pack (chill portions)**. **Farm feed** and **Financials** are farm packs (`farm_feed`, `financials`, `kind: farm`), not crops — [`FARM_MESSAGING.md`](FARM_MESSAGING.md), [`FINANCIALS_AND_INPUTS.md`](FINANCIALS_AND_INPUTS.md) |
 | [`CROP_PACK_PLUGIN.md`](CROP_PACK_PLUGIN.md) | Live spec | Contract (D1–D15), lifecycle, packaging, acceptance checks |
 | [`NETWORK_PACK_PLUGIN.md`](NETWORK_PACK_PLUGIN.md) | Live spec | Network pack contract (`kind: network`): host capability, per-farm enable with a per-device node, surfaces, *not available on this device*. Consumer: `plugins/freenet_host/` |
 | [`PLUGIN_PACK_LAYOUT.md`](PLUGIN_PACK_LAYOUT.md) | Active plan | Self-contained `plugins/<id>/src/` migration — Phases 0–1 done, Phase 2 open |
 | [`BLIGHT_ENGINE_PLUGIN.md`](BLIGHT_ENGINE_PLUGIN.md) | Live spec | Walnut blight pack settings home and parameter slices |
-| [`WHEAT_YIELD_PLUGIN.md`](WHEAT_YIELD_PLUGIN.md) | Active plan | Crop assessment: wheat head-count yield scout, plus drop-tray harvest loss |
-| [`FIELD_BINS_PLUGIN.md`](FIELD_BINS_PLUGIN.md) | Active plan | Field bins: map, Chaser, Truck, and a Bins history (day and paddock summaries). Vehicle balance is later |
+| [`WHEAT_YIELD_PLUGIN.md`](WHEAT_YIELD_PLUGIN.md) | Active plan | Crop assessment: wheat head-count yield, and drop-tray harvest loss (shipped). The plan file still holds the open notes |
+| [`FIELD_BINS_PLUGIN.md`](FIELD_BINS_PLUGIN.md) | Active plan | Field bins: map, Chaser, Truck, Bins, and a Loads diary (edit or undo a whole load). Filling from stamps the paddock on the next load and leaves earlier loads alone |
+| [`../plugins/prescription_map/README.md`](../plugins/prescription_map/README.md) | Live spec | Prescription maps: zones, rates, John Deere shapefile, trace underlay, saved reference overlay |
+| [`../plugins/weed_rx/README.md`](../plugins/weed_rx/README.md) | Live spec | Weed RX: geotagged drone stills to a spot prescription. Folder `Weed_rx`. Nested under Prescription maps |
+| [`../plugins/financials/README.md`](../plugins/financials/README.md) | Live spec | Farm pack `financials`: paddock books, crop plan, labour. Not a crop pack |
 | [`BLIGHT_VALIDATION.md`](BLIGHT_VALIDATION.md) | Active plan | Ji model science track, parity checks, open BV items |
 
 ## Ops, auth & billing
@@ -60,6 +63,7 @@ Agents: read the repo-root [`AGENTS.md`](../AGENTS.md) first, then whichever row
 | [`FARM_MESSAGING.md`](FARM_MESSAGING.md) | Active plan | Whole-farm feed + directed-at **For you** ping + **farm chat** (broadcast). **Farm pack** id **`farm_feed`**. **Phase 0 + Phase 1 chat shipped 2026-09-15**; live **5** + daily archive + admin **Download chat logs**. Hosted: `farm_chat/log` + capped archives (get-on-click). Freenet: HotKey on `hot/current` + `hot/chat-archive/{date}` + 20 s watch. **Residual — 2026-09-15:** Linux ↔ APK chat **unstable** (hash+URI / 20 s patched; AppImage ↔ tablet still flaky) — dive later. Phase 2 DMs / pair keys **deferred**. Photos stay parked. |
 | [`LOCAL_DATA_STORAGE.md`](LOCAL_DATA_STORAGE.md) | Live spec | Every on-device store across browser, APK, Electron, LAN hub; authoritative vs cache |
 | [`FARM_EXPORT_JSON_XLSX.md`](FARM_EXPORT_JSON_XLSX.md) | Live spec | `farm-export.json` and xlsx sheet shapes (v1 shipped) |
+| [`FINANCIALS_AND_INPUTS.md`](FINANCIALS_AND_INPUTS.md) | Active plan | Farm pack `financials` (not core, not a crop pack): season book, crop plan with an area cap and a crop card, product library on `inventory`, fuel and labour as overhead (wage pool, or hours on a block). Deactivate hides it. Delete does not wipe the ledger. Phases 0–2 and 4 are in the tree; 3 and 5 are not |
 | [`DPIRD_CACHE_FRESHNESS.md`](DPIRD_CACHE_FRESHNESS.md) | Active plan | `ensure-cache` gate, dryer hourly proxy, chill season freeze — design only |
 
 ## Freenet / mist (experimental — not production)

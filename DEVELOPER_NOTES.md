@@ -1,8 +1,8 @@
 # Developer Notes: Architecture
 
-**Last updated:** 18 October 2026  
-**Current shape:** One React SPA in three shells — workshop (`npm run dev`), Electron desktop (AppImage / portable exe), Capacitor APK. Firebase Auth + invite PIN is the shipping cloud path; mist/Freenet stays experimental.  
-**Companions:** [`Plans/ROADMAP.md`](Plans/ROADMAP.md) · [`Plans/NAMING.md`](Plans/NAMING.md) · [`Plans/CROP_PACK_PLUGIN.md`](Plans/CROP_PACK_PLUGIN.md) · [`Plans/APK_FREENET_HOST.md`](Plans/APK_FREENET_HOST.md) · **today:** [`Plans/DAY_RUN_2026_09_15.md`](Plans/DAY_RUN_2026_09_15.md)
+**Last updated:** 21 December 2026  
+**Current shape:** One React SPA in three shells — workshop (`npm run dev`), Electron desktop (AppImage / portable exe), Capacitor APK. Firebase Auth + invite PIN is the shipping cloud path; mist/Freenet stays experimental. Packs are folders under `plugins/<id>/`, discovered at build time.  
+**Companions:** [`Plans/README.md`](Plans/README.md) · [`Plans/ROADMAP.md`](Plans/ROADMAP.md) · [`Plans/NAMING.md`](Plans/NAMING.md) · [`Plans/PLUGIN_AUTHORING.md`](Plans/PLUGIN_AUTHORING.md) · [`Plans/CROP_PACK_PLUGIN.md`](Plans/CROP_PACK_PLUGIN.md) · [`Plans/FINANCIALS_AND_INPUTS.md`](Plans/FINANCIALS_AND_INPUTS.md)
 
 Packaging sizes as of 12 Aug 2026: AppImage **~157 MB**, Windows portable **~103 MB**, debug APK **~7.5 MB**. Mist opt-in is Settings (desktop prefs); `MIST_FREENET=1` is a workshop override.
 
@@ -12,7 +12,7 @@ Packaging sizes as of 12 Aug 2026: AppImage **~157 MB**, Windows portable **~103
 
 Quick map: operators see **PUF-AM** (`src/brand.ts`); wire/sync stays **PUFOM** (`.pufom`, `pufom_*`, `_pufom-sync._tcp`); Android **`com.sentinut.farm`** and **`sentinut_*`** storage are frozen for continuity. Rebrand checklist: [`Plans/archive/RENAME_TO_PUFAM.md`](Plans/archive/RENAME_TO_PUFAM.md).
 
-**Crop packs / Plugins** (Settings → Plugins; Install / Activate / Deactivate / Delete): **how-to** [`Plans/PLUGIN_AUTHORING.md`](Plans/PLUGIN_AUTHORING.md) · contract [`Plans/CROP_PACK_PLUGIN.md`](Plans/CROP_PACK_PLUGIN.md) · catalog `shared/farm/cropPacks.ts` (reads `plugins/<id>/`) · pack code `plugins/<id>/src/`, discovered by `src/packs/registry.ts` at build time — a pack's UI wires itself, though its adapter / module id / catalog row in `shared/` are still hand-added · zip drop `plugins/` (`npm run plugins:verify|unpack|pack|list`) · Settings UI `src/components/PluginsPanel.tsx` · PR [`.github/PULL_REQUEST_TEMPLATE/crop-pack.md`](.github/PULL_REQUEST_TEMPLATE/crop-pack.md). Freenet is listed under Network & storage (not a crop-pack Install).
+**Crop packs / Plugins** (Settings → Plugins; Install / Activate / Deactivate / Delete): crop and field tools (blight, chill, crop assessment, drying, water, nutrition, harvest, prescription maps, weed RX, field bins, sensors), the farm packs `farm_feed` and `financials`, and the Freenet network pack. **how-to** [`Plans/PLUGIN_AUTHORING.md`](Plans/PLUGIN_AUTHORING.md) · contract [`Plans/CROP_PACK_PLUGIN.md`](Plans/CROP_PACK_PLUGIN.md) · catalog `shared/farm/cropPacks.ts` and `shared/farm/farmPacks.ts` · pack code `plugins/<id>/src/`, discovered by `src/packs/registry.ts` at build time — a pack's UI wires itself, though its adapter / module id / catalog row in `shared/` are still hand-added · zip drop `plugins/` (`npm run plugins:verify|unpack|pack|list`) · Settings UI `src/components/PluginsPanel.tsx` · in-app explanation `src/pages/About.tsx` · PR [`.github/PULL_REQUEST_TEMPLATE/crop-pack.md`](.github/PULL_REQUEST_TEMPLATE/crop-pack.md). Freenet is listed under Network & storage (not a crop-pack Install). A crop pack is not a Freenet plugin.
 
 ### Mist network & storage (experimental)
 

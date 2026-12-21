@@ -12,9 +12,47 @@ Command (procedure A):
 npm test && npm run lint && npm run plugins:verify && npm run audit:codebase
 ```
 
-`npm run lint` is `tsc --noEmit` + desktop `tsc` + `eslint --quiet`. Procedure A is green as of 2026-09-08 (1116 tests). Latest run 2026-10-31 failed on the same Freenet / mist items as 2026-10-26; hosted gates passed.
+`npm run lint` is `tsc --noEmit` + desktop `tsc` + `eslint --quiet`. Procedure A is green as of 2026-09-08 (1116 tests). Latest run 2026-12-21 failed on the same Freenet / mist items as 2026-11-14; hosted gates passed.
 
 ---
+
+## 2026-12-21 — Procedure A (prescription maps, weed RX, financials pack)
+
+**Host:** Linux (Fedora), repo `PUF-AM`, HEAD `9c920a7` plus a dirty tree (financials farm pack, prescription maps, weed RX, diary paddock table, full-width pages, boundary midpoint handles).  
+**Why:** George asked for a health check and documentation catch-up before this tree is committed and a later branch can start from master.  
+**Env:** `VITE_API_BASE_URL`, `VITE_APP_URL`, `VITE_WORKSHOP_MODE` unset. Node via fnm `v22.23.1`. Did **not** run `npm audit fix --force`, deploy, or `npm run build` / `audit:bundle`.
+
+| Gate | Result |
+|------|--------|
+| `npm test` | **Fail** — 1973 passed, 1 failed, 7 skipped. The failure is `tests/freenetTransportSelect.test.ts` pinned-transport identity. Diary paddock table, crop-pack, financials, prescription-map, and weed RX suites passed. |
+| Root `tsc --noEmit` | **Fail** — the three known Freenet / diary errors only (`mistBonesBridge.ts`, `units/puf-freenet-host/contract-traffic.test.ts`, `tests/farmDiaryComposerSave.test.tsx`). A new `tests/diaryPaddockTable.test.tsx` error (missing `farmId`) was fixed in this tree and is gone on the re-run. |
+| Desktop `tsc` | **Pass** |
+| `eslint . --quiet` | **Fail** — 5 errors, all under a local `tmp/freenet-core-0.2.135` tree, not the app. |
+| `npm run plugins:verify` | **Pass** — 14 packs, including `financials@0.1.0`, `prescription_map@0.1.0`, and `weed_rx@0.1.0` |
+| `npm run audit:codebase` | **Pass** — 14 first-party pack folders; layering, SoC, cycles, leftover `harvest_drying`. Freenet size WARNs only |
+
+**Overall Procedure A: FAIL** on the same known Freenet / mist items. Hosted pack seams are clean.
+
+Core does not import `plugins/financials/src`, `plugins/prescription_map/src`, or `plugins/weed_rx/src`. `AuthContext` does not import pack hooks. `farmModules` does not import `cropPacks`. New pack files stay under the 600 hard cap. Largest in this pass: `cropPackCatalog.ts` 571 (after the peel to `cropPackModules.ts`), `Financials.tsx` 511, `TraceOverlay.tsx` 462, `WeedRx.tsx` 376, `PrescriptionMaps.tsx` 356.
+
+## 2026-11-14 — Procedure A (full health check)
+
+**Host:** Linux (Fedora), repo `PUF-AM`, HEAD `5b66aee` plus a dirty tree (About and README pack notes; blight sandbox Auto stage).  
+**Why:** George asked for a full codebase audit and health check.  
+**Env:** `VITE_API_BASE_URL`, `VITE_APP_URL`, `VITE_WORKSHOP_MODE` unset. Node via fnm `v22.23.1`.
+
+| Gate | Result |
+|------|--------|
+| `npm test` | **Fail** — 1890 passed, 1 failed, 7 skipped. The failure is `tests/freenetTransportSelect.test.ts` pinned-transport identity. |
+| Root `tsc --noEmit` | **Fail** — the three known Freenet / diary errors only (`mistBonesBridge.ts`, `units/puf-freenet-host/contract-traffic.test.ts`, `tests/farmDiaryComposerSave.test.tsx`). |
+| Desktop `tsc` | **Pass** |
+| `eslint . --quiet` | **Fail** — 5 errors, all under a local `tmp/freenet-core-0.2.135` tree, not the app. |
+| `npm run plugins:verify` | **Pass** — 11 packs |
+| `npm run audit:codebase` | **Pass** — layering, SoC, cycles, leftover `harvest_drying`. Freenet size WARNs only |
+
+**Overall Procedure A: FAIL** on the same known Freenet / mist items. Hosted pack seams are clean.
+
+In-scope nearest the 600 hard cap: `fieldBinStock.ts` 580, `OrchardMap.tsx` 577. New files in the dirty tree stay under it (`useBlightModelSeries.ts` 494, `FieldBinChaserPage.tsx` 496, `FieldBinHistoryPage.tsx` 444).
 
 ## 2026-10-31 — Procedure A (field bins move and blend, crop assessment)
 

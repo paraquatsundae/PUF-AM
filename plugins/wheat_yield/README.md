@@ -1,6 +1,6 @@
 # Crop assessment crop pack
 
-Wheat paddock yield from head counts, and a harvest-loss check. The yield arithmetic is the Wheat Yield app v1.12 (`estimateYield` in `src/estimateYield.ts`). The loss figure is the scaffold in `src/estimateHarvestLoss.ts`.
+Wheat paddock yield from head counts, and harvest loss from drop trays (preset trays, a tray you make, and a spread across the header). The yield arithmetic is the Wheat Yield app v1.12 (`estimateYield` in `src/estimateYield.ts`). The loss figure is `src/estimateHarvestLoss.ts`.
 
 | File | Owns |
 |------|------|
