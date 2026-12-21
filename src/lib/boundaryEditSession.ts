@@ -17,6 +17,7 @@ export type BoundaryEditSession = {
   map: LeafletMap;
   polygon: Polygon;
   markers: Marker[];
+  edgeMarkers: Marker[];
   selectedIndex: number | null;
   originalGeojson: unknown;
   onChange: () => void;
@@ -55,11 +56,21 @@ function syncPolygonFromMarkers(session: BoundaryEditSession): void {
 }
 
 function clearMarkers(session: BoundaryEditSession): void {
-  for (const m of session.markers) {
+  for (const m of [...session.markers, ...session.edgeMarkers]) {
     m.off();
     session.map.removeLayer(m);
   }
   session.markers = [];
+  session.edgeMarkers = [];
+}
+
+function insertVertex(session: BoundaryEditSession, afterIndex: number, ll: LatLng): void {
+  const latlngs = getPolygonLatLngs(session.polygon);
+  latlngs.splice(afterIndex + 1, 0, ll);
+  applyRingToPolygon(session.polygon, latLngsToRing(latlngs));
+  session.selectedIndex = afterIndex + 1;
+  rebuildMarkers(session);
+  session.onChange();
 }
 
 function rebuildMarkers(session: BoundaryEditSession): void {
@@ -96,11 +107,29 @@ function rebuildMarkers(session: BoundaryEditSession): void {
 
     marker.on('dragend', () => {
       syncPolygonFromMarkers(session);
+      rebuildMarkers(session);
       session.onChange();
     });
 
     marker.addTo(session.map);
     session.markers.push(marker);
+  });
+
+  latlngs.forEach((ll, index) => {
+    const next = latlngs[(index + 1) % latlngs.length];
+    const mid = L.latLng((ll.lat + next.lat) / 2, (ll.lng + next.lng) / 2);
+    const edge = L.marker(mid, {
+      draggable: true,
+      icon: vertexIcon(false),
+      zIndexOffset: 900,
+      keyboard: false,
+      opacity: 0.55,
+    });
+    edge.on('dragend', () => {
+      insertVertex(session, index, edge.getLatLng());
+    });
+    edge.addTo(session.map);
+    session.edgeMarkers.push(edge);
   });
 }
 
@@ -122,6 +151,7 @@ export function startBoundaryEdit(opts: {
     map: opts.map,
     polygon: opts.polygon,
     markers: [],
+    edgeMarkers: [],
     selectedIndex: null,
     originalGeojson,
     onChange: opts.onChange,
