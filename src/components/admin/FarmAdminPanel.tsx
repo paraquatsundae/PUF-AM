@@ -12,7 +12,7 @@ export function FarmAdminPanel() {
   const pipes = activeFarmPipes(userData?.farmId);
 
   return (
-    <div className="p-4 sm:p-6 max-w-3xl mx-auto space-y-6">
+    <div className="p-4 sm:p-6 w-full min-w-0 space-y-6">
       <header className="space-y-1">
         <h1 className="text-2xl font-bold text-slate-900 flex items-center gap-2">
           <Shield className="w-6 h-6 text-emerald-600" />

@@ -56,7 +56,7 @@ export function FarmManagement() {
   } = useFarmManagementOrg(farmId, isAdmin, farmEnabledModules);
 
   return (
-    <div className="p-4 sm:p-8 max-w-7xl mx-auto space-y-10">
+    <div className="p-4 sm:p-8 w-full min-w-0 space-y-10">
       {/* Header */}
       <div className="bg-white p-8 sm:p-10 rounded-[40px] shadow-sm border border-slate-200 relative overflow-hidden">
         <div className="absolute top-0 right-0 p-8 hidden sm:block">

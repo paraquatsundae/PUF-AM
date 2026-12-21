@@ -195,7 +195,7 @@ export function FieldBinTruckPage({
           </button>
         )}
       </header>
-      <div className="flex-1 overflow-auto p-4 max-w-3xl space-y-4">
+      <div className="flex-1 overflow-auto p-4 w-full min-w-0 space-y-4">
         {trucks.length > 0 && (
           <div className="grid gap-3 sm:grid-cols-2">
             {trucks.map((row, index) => (

@@ -7,7 +7,7 @@ export function TermsOfService() {
 
   return (
     <div className="min-h-screen bg-slate-50 p-4 sm:p-8">
-      <div className="max-w-3xl mx-auto">
+      <div className="w-full min-w-0">
         <button 
           onClick={() => navigate(-1)}
           className="flex items-center gap-2 text-slate-600 hover:text-slate-900 mb-6 transition-colors"

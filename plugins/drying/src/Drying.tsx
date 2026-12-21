@@ -17,7 +17,7 @@ export function Drying() {
   }, [farmId, isLoaded, loadData]);
 
   return (
-    <div className="p-4 sm:p-6 max-w-5xl mx-auto space-y-4 pb-24 lg:pb-6">
+    <div className="p-4 sm:p-6 w-full min-w-0 space-y-4 pb-24 lg:pb-6">
       <div>
         <h1 className="text-2xl font-bold text-slate-900 inline-flex items-center gap-2">
           <Thermometer className="w-6 h-6 text-amber-600" />

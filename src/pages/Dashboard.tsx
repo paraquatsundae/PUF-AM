@@ -71,7 +71,7 @@ export function Dashboard() {
   });
 
   return (
-    <div className="p-4 sm:p-6 max-w-3xl mx-auto space-y-6">
+    <div className="p-4 sm:p-6 w-full min-w-0 space-y-6">
       <header>
         <p className="text-xs font-medium text-slate-500 uppercase tracking-wider">{todayLabel}</p>
         <h1 className="text-2xl font-bold text-slate-900 mt-0.5">Farm home</h1>

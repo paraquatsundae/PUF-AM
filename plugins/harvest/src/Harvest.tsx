@@ -71,7 +71,7 @@ export function Harvest() {
   const blockList = blocks.length > 0 ? blocks : [];
 
   return (
-    <div className="p-4 sm:p-6 max-w-5xl mx-auto space-y-4 pb-24 lg:pb-6">
+    <div className="p-4 sm:p-6 w-full min-w-0 space-y-4 pb-24 lg:pb-6">
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
         <div>
           <h1 className="text-2xl font-bold text-slate-900">Harvest</h1>

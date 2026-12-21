@@ -128,7 +128,7 @@ export function WeatherEvents() {
 
   if (!showChill) {
     return (
-      <div className="p-4 sm:p-6 max-w-3xl mx-auto space-y-4">
+      <div className="p-4 sm:p-6 w-full min-w-0 space-y-4">
         <BackLink />
         <h1 className="text-2xl font-bold text-slate-900">Chill portions</h1>
         <p className="text-sm text-slate-500">
@@ -143,7 +143,7 @@ export function WeatherEvents() {
   const station = chill.data?.stationName;
 
   return (
-    <div className="p-4 sm:p-6 max-w-3xl mx-auto space-y-6">
+    <div className="p-4 sm:p-6 w-full min-w-0 space-y-6">
       <div>
         <BackLink />
         <h1 className="text-2xl font-bold text-slate-900 mt-2">Chill portions</h1>

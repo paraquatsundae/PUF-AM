@@ -20,7 +20,7 @@ export function FarmFeedPage() {
 
   if (!show) {
     return (
-      <div className="p-4 sm:p-6 max-w-3xl mx-auto space-y-3">
+      <div className="p-4 sm:p-6 w-full min-w-0 space-y-3">
         <h1 className="text-2xl font-bold text-slate-900">Farm feed</h1>
         <p className="text-sm text-slate-600">
           Farm feed is not active on this farm. An admin can Install it under Settings → Plugins →
@@ -33,7 +33,7 @@ export function FarmFeedPage() {
   const rows = filter === 'forYou' ? feed.forYou : feed.items;
 
   return (
-    <div className="p-4 sm:p-6 max-w-3xl mx-auto space-y-5">
+    <div className="p-4 sm:p-6 w-full min-w-0 space-y-5">
       <header>
         <h1 className="text-2xl font-bold text-slate-900">Farm feed</h1>
         <p className="text-sm text-slate-500 mt-1">
