@@ -37,6 +37,8 @@ export type PackNavRegistration = {
   adminOnly?: boolean;
   /** Required when `groupId` is `crop`. Scout is a field check; plan is a record or budget. */
   section?: CropNavSection;
+  /** Render under this nav href instead of as its own row. */
+  parentHref?: string;
 };
 
 /**

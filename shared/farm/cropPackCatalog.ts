@@ -1,12 +1,12 @@
 /**
  * Crop-pack catalog + offer helpers (Plans/CROP_PACK_PLUGIN.md).
- * Plan helpers live in `cropPackPlan.ts`. Migrate lives in `cropPackMigrate.ts`.
+ * Plan helpers live in `cropPackPlan.ts`. Module grant helpers live in `cropPackModules.ts`.
+ * Migrate lives in `cropPackMigrate.ts`.
  * Import via `cropPacks.ts`.
  */
 
 import {
   FARM_MODULE_IDS,
-  OPTIONAL_MODULES,
   resolveFarmEnabledModules,
   type FarmModuleId,
 } from '../auth/farmModules';
@@ -43,6 +43,20 @@ import {
   fieldBinsManifest,
   fieldBinsModules,
 } from './fieldBinsPackage';
+import {
+  WEED_RX_PACK_ID,
+  WEED_RX_PRIMARY_PATH,
+  WEED_RX_SETTINGS_OWNED_KEYS,
+  weedRxManifest,
+  weedRxModules,
+} from './weedRxPackage';
+import {
+  PRESCRIPTION_MAP_PACK_ID,
+  PRESCRIPTION_MAP_PRIMARY_PATH,
+  PRESCRIPTION_MAP_SETTINGS_OWNED_KEYS,
+  prescriptionMapManifest,
+  prescriptionMapModules,
+} from './prescriptionMapPackage';
 import {
   HARVEST_PACK_ID,
   HARVEST_PRIMARY_PATH,
@@ -133,6 +147,11 @@ export {
   FIELD_BINS_PRIMARY_PATH,
   FIELD_BINS_SETTINGS_OWNED_KEYS,
 } from './fieldBinsPackage';
+export {
+  PRESCRIPTION_MAP_PACK_ID,
+  PRESCRIPTION_MAP_PRIMARY_PATH,
+  PRESCRIPTION_MAP_SETTINGS_OWNED_KEYS,
+} from './prescriptionMapPackage';
 
 /** Used to be core ops modules; one-time Install if the farm already had them on. */
 export const CORE_OPS_PACK_IDS = [
@@ -149,6 +168,8 @@ export const CROP_PACK_IDS = [
   ...CORE_OPS_PACK_IDS,
   SENSORS_PACK_ID,
   FIELD_BINS_PACK_ID,
+  PRESCRIPTION_MAP_PACK_ID,
+  WEED_RX_PACK_ID,
 ] as const;
 export type CropPackId = (typeof CROP_PACK_IDS)[number];
 /** Crop packs plus farm packs (`farm_feed`). Same farm-doc `cropPacks` map. */
@@ -319,6 +340,28 @@ export const CROP_PACKS: readonly CropPackDef[] = [
     settingsDocId: fieldBinsManifest.settingsDocId,
     settingsOwnedKeys: FIELD_BINS_SETTINGS_OWNED_KEYS,
     primaryPath: FIELD_BINS_PRIMARY_PATH,
+  },
+  {
+    id: PRESCRIPTION_MAP_PACK_ID,
+    label: prescriptionMapManifest.label,
+    blurb: prescriptionMapManifest.blurb,
+    category: prescriptionMapManifest.category,
+    modules: prescriptionMapModules,
+    settingsDocId: prescriptionMapManifest.settingsDocId,
+    settingsOwnedKeys: PRESCRIPTION_MAP_SETTINGS_OWNED_KEYS,
+    primaryPath: PRESCRIPTION_MAP_PRIMARY_PATH,
+    canInstall: () => ({ ok: true }),
+  },
+  {
+    id: WEED_RX_PACK_ID,
+    label: weedRxManifest.label,
+    blurb: weedRxManifest.blurb,
+    category: weedRxManifest.category,
+    modules: weedRxModules,
+    settingsDocId: weedRxManifest.settingsDocId,
+    settingsOwnedKeys: WEED_RX_SETTINGS_OWNED_KEYS,
+    primaryPath: WEED_RX_PRIMARY_PATH,
+    canInstall: () => ({ ok: true }),
   },
 ];
 
@@ -525,43 +568,4 @@ export function syncModulesWithCropPacks(
   const kept = clampModulesToActivePacks(modules, packs);
   const withActive = [...kept, ...modulesForActivePacks(packs)];
   return resolveFarmEnabledModules(withActive);
-}
-
-/** Optional ops modules that are not owned by any crop pack. */
-export function optionalOpsModules(): FarmModuleId[] {
-  const packOwned = new Set(allPackModuleIds());
-  return OPTIONAL_MODULES.filter((id) => !packOwned.has(id));
-}
-
-/** Pack modules to show on Farm Modules — from installed packs only. */
-export function installedPackModuleRows(packs: FarmCropPacksMap): Array<{
-  moduleId: FarmModuleId;
-  pack: InstallablePackDef;
-  active: boolean;
-}> {
-  const rows: Array<{ moduleId: FarmModuleId; pack: InstallablePackDef; active: boolean }> = [];
-  for (const pack of [...CROP_PACKS, ...FARM_PACKS]) {
-    if (!isPackInstalled(packs, pack.id)) continue;
-    const active = isPackActive(packs, pack.id);
-    for (const moduleId of pack.modules) {
-      rows.push({ moduleId, pack, active });
-    }
-  }
-  return rows;
-}
-
-export function withPackModules(
-  modules: FarmModuleId[],
-  packId: InstallablePackId
-): FarmModuleId[] {
-  const pack = getInstallablePack(packId);
-  return resolveFarmEnabledModules([...modules, ...pack.modules]);
-}
-
-export function withoutPackModules(
-  modules: FarmModuleId[],
-  packId: InstallablePackId
-): FarmModuleId[] {
-  const ban = new Set(getInstallablePack(packId).modules);
-  return resolveFarmEnabledModules(modules.filter((m) => !ban.has(m)));
 }

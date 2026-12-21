@@ -7,12 +7,11 @@ import { resolveFarmEnabledModules, type FarmModuleId } from '../auth/farmModule
 import { FARM_FEED_PACK_ID, isFarmKindPackActive, isFarmPackId } from './farmPacks';
 import { WALNUT_BLIGHT_PACK_ID } from './walnutBlightPackage';
 import {
-  withPackModules,
-  withoutPackModules,
   type FarmCropPackEntry,
   type FarmCropPacksMap,
   type InstallablePackId,
 } from './cropPackCatalog';
+import { withPackModules, withoutPackModules } from './cropPackModules';
 
 /** Pure Install (+ activate by default). */
 export function planInstallPack(

@@ -110,6 +110,18 @@ path.pufam-track-line--highlight {
   }
 }
 
+/* Overlay panes are 0px wide, so a plain map image with max-width 100% collapses to nothing. */
+.leaflet-container .leaflet-overlay-pane img,
+.leaflet-container .leaflet-pane img.leaflet-image-layer {
+  max-width: none !important;
+  max-height: none !important;
+}
+
+.leaflet-container .rx-trace-handle {
+  background: transparent;
+  border: none;
+}
+
 /* Map soft-key / draw-bar icons — keep Lucide/Phosphor marks visible over the map */
 .pufom-map-softkeys svg,
 .pufom-draw-actions svg {

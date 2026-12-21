@@ -143,7 +143,10 @@ describe('pack UI registry (CP-04)', () => {
       '/water',
       '/nutrition',
       '/drying',
+      '/prescription-maps',
+      '/weed-rx',
     ]);
+    expect(cropNav.find((item) => item.href === '/weed-rx')?.parentHref).toBe('/prescription-maps');
     expect(allPackNavItems().filter((item) => item.groupId !== 'crop').every((item) => !item.section)).toBe(
       true
     );

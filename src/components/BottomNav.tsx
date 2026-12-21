@@ -98,8 +98,8 @@ export function BottomNav() {
                 const item = row.item;
                 const active = pathMatchesHref(location.pathname, item.href);
                 return (
+                  <div key={item.href}>
                   <button
-                    key={item.href}
                     type="button"
                     onClick={() => goTo(item.href)}
                     className={cn(
@@ -114,6 +114,23 @@ export function BottomNav() {
                     <item.icon className="w-5 h-5 flex-shrink-0" stroke={1.75} />
                     <span className="text-base font-medium min-w-0 break-words">{item.name}</span>
                   </button>
+                  {row.children.map((child) => (
+                    <button
+                      key={child.href}
+                      type="button"
+                      onClick={() => goTo(child.href)}
+                      className={cn(
+                        'w-full flex items-center gap-3 pl-10 pr-4 min-h-11 text-left',
+                        pathMatchesHref(location.pathname, child.href)
+                          ? 'bg-emerald-50 text-emerald-800'
+                          : 'text-slate-600 hover:bg-slate-50'
+                      )}
+                    >
+                      <child.icon className="w-4 h-4 flex-shrink-0" stroke={1.75} />
+                      <span className="text-sm font-medium">{child.name}</span>
+                    </button>
+                  ))}
+                  </div>
                 );
               })}
             </div>

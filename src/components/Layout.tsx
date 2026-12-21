@@ -208,8 +208,8 @@ export function Layout() {
                               {cropSectionLabel(row.section)}
                             </p>
                           ) : (
+                          <div key={row.item.href}>
                           <NavLink
-                            key={row.item.href}
                             to={row.item.href}
                             onClick={closeSidebar}
                             className={({ isActive }) =>
@@ -230,6 +230,25 @@ export function Layout() {
                             />
                             {row.item.name}
                           </NavLink>
+                          {row.children.map((child) => (
+                            <NavLink
+                              key={child.href}
+                              to={child.href}
+                              onClick={closeSidebar}
+                              className={({ isActive }) =>
+                                cn(
+                                  'ml-6 flex items-center px-2 py-1 text-sm rounded-md transition-colors',
+                                  isActive
+                                    ? 'bg-emerald-700 text-white'
+                                    : 'text-slate-300 hover:bg-slate-800 hover:text-white'
+                                )
+                              }
+                            >
+                              <child.icon className="mr-2 h-4 w-4 flex-shrink-0" stroke={1.75} aria-hidden="true" />
+                              {child.name}
+                            </NavLink>
+                          ))}
+                          </div>
                           )
                         )}
                       </div>

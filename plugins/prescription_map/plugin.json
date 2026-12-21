@@ -1,0 +1,14 @@
+{
+  "schemaVersion": 1,
+  "kind": "crop_pack",
+  "id": "prescription_map",
+  "version": "0.1.0",
+  "label": "Prescription maps",
+  "blurb": "Draw application zones, group rates, compare reference layers, export shapefiles for John Deere.",
+  "category": "crop",
+  "modules": ["prescription"],
+  "settingsDocId": null,
+  "primaryPath": "/prescription-maps",
+  "author": "PUF-AM",
+  "license": "MIT"
+}

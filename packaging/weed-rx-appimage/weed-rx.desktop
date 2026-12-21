@@ -1,0 +1,8 @@
+[Desktop Entry]
+Type=Application
+Name=Weed RX
+Comment=Assess each drone photo, then build a weed GeoJSON
+Exec=weed-rx
+Icon=weed-rx
+Terminal=false
+Categories=Science;

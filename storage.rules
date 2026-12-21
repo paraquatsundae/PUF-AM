@@ -61,5 +61,14 @@ service firebase.storage {
       allow write: if canWriteFarm(farmId)
         && request.resource.size < 20 * 1024 * 1024;
     }
+
+    // Saved prescription-map trace overlays. JPEG under farms/{farmId}/prescription_maps/{mapId}/
+    match /farms/{farmId}/prescription_maps/{mapId}/{fileName} {
+      allow read: if isFarmMember(farmId);
+      allow write: if canWriteFarm(farmId)
+        && request.resource.size < 8 * 1024 * 1024
+        && request.resource.contentType.matches('image/.*');
+      allow delete: if canWriteFarm(farmId);
+    }
   }
 }

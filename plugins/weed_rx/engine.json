@@ -1,0 +1,8 @@
+{
+  "bands": [
+    { "id": "b1", "label": "Band 1", "minM2": 0, "maxM2": 0.02, "rate": 30 },
+    { "id": "b2", "label": "Band 2", "minM2": 0.02, "maxM2": 0.05, "rate": 60 },
+    { "id": "b3", "label": "Band 3", "minM2": 0.05, "maxM2": null, "rate": 90 }
+  ],
+  "camera": { "focalMm": 8.8, "sensorWidthMm": 6.3 }
+}

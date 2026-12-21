@@ -27,6 +27,8 @@ export type NavItem = {
   moduleId?: FarmModuleId;
   /** Crop menu only. Scout above Plan. Other groups leave this unset. */
   section?: CropNavSection;
+  /** Render under this nav href instead of as its own row. */
+  parentHref?: string;
 };
 
 export function cropSectionLabel(section: CropNavSection): string {
@@ -35,18 +37,24 @@ export function cropSectionLabel(section: CropNavSection): string {
 
 export type NavRow =
   | { kind: 'heading'; section: CropNavSection }
-  | { kind: 'item'; item: NavItem };
+  | { kind: 'item'; item: NavItem; children: NavItem[] };
 
 /** Headings only where the Crop section changes. Empty sections stay hidden. */
 export function navRows(items: NavItem[]): NavRow[] {
+  const parents = new Set(items.map((item) => item.href));
   const rows: NavRow[] = [];
   let last: CropNavSection | undefined;
   for (const item of items) {
+    if (item.parentHref && parents.has(item.parentHref)) continue;
     if (item.section && item.section !== last) {
       rows.push({ kind: 'heading', section: item.section });
       last = item.section;
     }
-    rows.push({ kind: 'item', item });
+    rows.push({
+      kind: 'item',
+      item,
+      children: items.filter((child) => child.parentHref === item.href),
+    });
   }
   return rows;
 }
@@ -74,6 +82,7 @@ function mergePackNav(groupId: NavGroupId, baseItems: NavItem[]): NavItem[] {
     icon: item.icon,
     moduleId: item.moduleId,
     ...(item.section ? { section: item.section } : {}),
+    ...(item.parentHref ? { parentHref: item.parentHref } : {}),
     ...(item.adminOnly ? { adminOnly: true } : {}),
   }));
   // Pack items first within the group. Crop scouts sit above plan items.

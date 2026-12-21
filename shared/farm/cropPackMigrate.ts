@@ -14,11 +14,11 @@ import {
   isPackActive,
   resolveFarmCropPacks,
   syncModulesWithCropPacks,
-  withPackModules,
   type CropPackBlockLike,
   type FarmCropPackEntry,
   type FarmCropPacksMap,
 } from './cropPackCatalog';
+import { withPackModules } from './cropPackModules';
 import { planInstallPack } from './cropPackPlan';
 
 export type LegacyWalnutMigration = {

@@ -72,6 +72,7 @@ describe('join presets', () => {
       'water',
       'nutrition',
       'drying',
+      'weed_rx',
       'farm_feed',
     ]);
   });
@@ -95,7 +96,7 @@ describe('buildJoinPermissions', () => {
     );
     expect(parsed?.permissions).toEqual({
       preset: 'crop_scout',
-      modules: 'dashboard,blight,chill,wheat,water,nutrition,drying,farm_feed',
+      modules: 'dashboard,blight,chill,wheat,water,nutrition,drying,weed_rx,farm_feed',
     });
   });
 });

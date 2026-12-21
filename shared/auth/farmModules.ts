@@ -15,6 +15,8 @@ export const FARM_MODULE_IDS = [
   'nutrition',
   'harvest',
   'drying',
+  'prescription',
+  'weed_rx',
   'farm_feed',
   'financials',
   'farm_management',
@@ -39,6 +41,8 @@ export const MODULE_LABELS: Record<FarmModuleId, string> = {
   nutrition: 'Nutrition',
   harvest: 'Harvest',
   drying: 'Drying',
+  prescription: 'Prescription maps',
+  weed_rx: 'Weed RX',
   farm_feed: 'Farm feed',
   financials: 'Financials',
   farm_management: 'Farm Management',
@@ -85,6 +89,8 @@ export const MODULE_BLURBS: Record<FarmModuleId, string> = {
   nutrition: 'Fertiliser diary (nutrition pack)',
   harvest: 'Yield by block (harvest pack)',
   drying: 'Dryer list and moisture sessions (drying pack)',
+  prescription: 'Variable-rate zones and John Deere shapefile export (prescription map pack)',
+  weed_rx: 'Spot rates from drone weed size (weed RX pack)',
   farm_feed: 'Whole-farm chat plus issues, highlights, and diary directed at you',
   financials: 'Costs & records',
   farm_management: 'Team, PINs, discovery',
@@ -106,6 +112,8 @@ export const WORK_MODULES: FarmModuleId[] = [
   'nutrition',
   'harvest',
   'drying',
+  'prescription',
+  'weed_rx',
   'farm_feed',
 ];
 
@@ -119,6 +127,7 @@ export const CROP_SCOUT_MODULES: FarmModuleId[] = [
   'water',
   'nutrition',
   'drying',
+  'weed_rx',
   'farm_feed',
 ];
 

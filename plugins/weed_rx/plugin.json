@@ -1,0 +1,14 @@
+{
+  "schemaVersion": 1,
+  "kind": "crop_pack",
+  "id": "weed_rx",
+  "version": "0.1.0",
+  "label": "Weed RX",
+  "blurb": "Turn geotagged drone photos into a spot prescription. Each weed is a zone sized by square metres.",
+  "category": "crop",
+  "modules": ["weed_rx"],
+  "settingsDocId": null,
+  "primaryPath": "/weed-rx",
+  "author": "PUF-AM",
+  "license": "MIT"
+}

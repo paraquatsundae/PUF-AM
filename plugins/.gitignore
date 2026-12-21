@@ -31,3 +31,7 @@
 !field_bins/**
 !financials/
 !financials/**
+!prescription_map/
+!prescription_map/**
+!weed_rx/
+!weed_rx/**

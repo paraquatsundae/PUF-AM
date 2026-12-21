@@ -4,6 +4,7 @@
  * Migrate: `cropPackMigrate.ts`. Which packs a farm has: `cropPackActivation.ts`.
  */
 export * from './cropPackCatalog';
+export * from './cropPackModules';
 export * from './cropPackPlan';
 export * from './cropPackMigrate';
 export * from './cropPackActivation';

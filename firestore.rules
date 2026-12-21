@@ -1078,6 +1078,37 @@ service cloud.firestore {
              data.createdBy is string && data.createdBy == request.auth.uid;
     }
 
+    function isValidPrescriptionMap(data) {
+      return hasOnlyAllowedFields(['id', 'name', 'folder', 'paddockId', 'kind', 'productLabel', 'rateUnit', 'productUnit', 'zones', 'zonePayload', 'spot', 'traceOverlay', 'createdAt', 'updatedAt']) &&
+             hasRequiredFields(['id', 'name', 'kind', 'rateUnit', 'zones', 'createdAt', 'updatedAt']) &&
+             data.id is string && data.id.size() > 0 && data.id.size() < 100 &&
+             data.name is string && data.name.size() > 0 && data.name.size() < 200 &&
+             data.kind in ['prescription', 'reference'] &&
+             data.productLabel is string && data.productLabel.size() < 200 &&
+             data.rateUnit is string && data.rateUnit.size() > 0 && data.rateUnit.size() < 40 &&
+             (!('productUnit' in data) || data.productUnit in ['L', 'kg', 't']) &&
+             (!('folder' in data) || data.folder == null || (data.folder is string && data.folder.size() > 0 && data.folder.size() < 80)) &&
+             data.zones is list && data.zones.size() < 250 &&
+             (!('spot' in data) || data.spot is bool) &&
+             (!('zonePayload' in data) || (data.zonePayload is string && data.zonePayload.size() < 900000)) &&
+             (!('paddockId' in data) || data.paddockId == null || (data.paddockId is string && data.paddockId.size() < 100)) &&
+             (!('traceOverlay' in data) || data.traceOverlay == null || (
+               data.traceOverlay is map &&
+               data.traceOverlay.keys().hasOnly(['imageUrl', 'storagePath', 'name', 'opacity', 'lat', 'lon', 'widthM', 'heightM', 'rotationDeg']) &&
+               data.traceOverlay.imageUrl is string && data.traceOverlay.imageUrl.size() > 0 && data.traceOverlay.imageUrl.size() < 2000 &&
+               data.traceOverlay.storagePath is string && data.traceOverlay.storagePath.size() > 0 && data.traceOverlay.storagePath.size() < 400 &&
+               data.traceOverlay.name is string && data.traceOverlay.name.size() < 200 &&
+               data.traceOverlay.opacity is number &&
+               data.traceOverlay.lat is number &&
+               data.traceOverlay.lon is number &&
+               data.traceOverlay.widthM is number &&
+               data.traceOverlay.heightM is number &&
+               data.traceOverlay.rotationDeg is number
+             )) &&
+             data.createdAt is string &&
+             data.updatedAt is string;
+    }
+
     function isValidDryingSession(data) {
       return hasOnlyAllowedFields(['id', 'binNumber', 'dryerId', 'blockId', 'harvestRecordId', 'status', 'targetMoisture', 'startTime', 'readings', 'temperatureReadings', 'generalComments']) &&
              hasRequiredFields(['id', 'binNumber', 'status', 'targetMoisture', 'startTime', 'readings']) &&
@@ -1356,6 +1387,13 @@ service cloud.firestore {
         allow read: if isFarmMember(farmId);
         allow create: if canMutateFarm(farmId) && isValidDryingSession(request.resource.data);
         allow update: if canMutateFarm(farmId) && isValidDryingSession(request.resource.data);
+        allow delete: if canMutateFarm(farmId);
+      }
+
+      match /prescription_maps/{mapId} {
+        allow read: if isFarmMember(farmId);
+        allow create: if canMutateFarm(farmId) && isValidPrescriptionMap(request.resource.data);
+        allow update: if canMutateFarm(farmId) && isValidPrescriptionMap(request.resource.data);
         allow delete: if canMutateFarm(farmId);
       }
 
