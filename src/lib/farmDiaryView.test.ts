@@ -7,6 +7,7 @@ import {
   groupEventsByBlock,
   buildDiarySections,
   sortDiaryBlockIds,
+  summarizeDiaryEvents,
   todayInputDate,
 } from './farmDiaryView';
 
@@ -86,9 +87,28 @@ describe('farmDiaryView', () => {
     expect(byDate[0].detail).toContain('3 paddocks');
 
     const byPaddock = buildDiarySections('paddocks', events, blocks, null);
-    expect(byPaddock.map((section) => section.title)).toEqual(['General / Unassigned', '14', '3', '9']);
+    expect(byPaddock.map((section) => section.title)).toEqual(['General / Unassigned', '3', '9', '14']);
     expect(byPaddock.find((section) => section.id === 'b14')?.events.map((event) => event.id)).toEqual(['a', 'd']);
   });
+  it('totals sprays, water, nutrition, and open plans for a paddock row', () => {
+    const totals = summarizeDiaryEvents([
+      ev({ id: 'a', date: '2026-10-02', type: 'spray', blockId: 'b3' }),
+      ev({ id: 'b', date: '2026-10-07', type: 'spray', blockId: 'b3' }),
+      ev({ id: 'c', date: '2026-10-02', type: 'irrigation', irrigationAmount: 8, blockId: 'b3' }),
+      ev({ id: 'd', date: '2026-09-01', type: 'work', status: 'planned', title: 'Prune', blockId: 'b3' }),
+      ev({ id: 'e', date: '2026-09-02', type: 'work', status: 'done', title: 'Pruned', blockId: 'b3' }),
+      ev({ id: 'f', date: '2026-10-01', type: 'nutrition', productName: 'MAP', blockId: 'b3' }),
+    ]);
+    expect(totals).toEqual({
+      sprays: 2,
+      waterMm: 8,
+      nutrition: 1,
+      plans: 1,
+      entries: 6,
+      lastDate: '2026-10-07',
+    });
+  });
+
   it('builds a quoted CSV with NPK and title fallbacks', () => {
     const csv = diaryEventsToCsv([
       ev({

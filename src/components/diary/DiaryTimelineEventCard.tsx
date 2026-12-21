@@ -11,6 +11,8 @@ type Props = {
   farmId?: string;
   /** Shown instead of the date when the timeline is grouped by day. */
   placeLabel?: string;
+  /** Timeline dot. Off when the card sits inside the paddock table. */
+  showRail?: boolean;
   focused?: boolean;
   canEdit: boolean;
   deleteConfirmId: string | null;
@@ -86,6 +88,7 @@ export function DiaryTimelineEventCard({
   event,
   farmId,
   placeLabel,
+  showRail = true,
   focused,
   canEdit,
   deleteConfirmId,
@@ -113,7 +116,9 @@ export function DiaryTimelineEventCard({
 
   return (
     <div id={`diary-event-${event.id}`} className="relative group">
-      <div className="absolute -left-[45px] top-4 w-2 h-2 rounded-full bg-slate-300 border-2 border-white z-10 group-hover:bg-slate-900 group-hover:scale-125 transition-all" />
+      {showRail && (
+        <div className="absolute -left-[45px] top-4 w-2 h-2 rounded-full bg-slate-300 border-2 border-white z-10 group-hover:bg-slate-900 group-hover:scale-125 transition-all" />
+      )}
 
       <div
         className={cn(

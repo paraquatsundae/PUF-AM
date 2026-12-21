@@ -118,6 +118,32 @@ export function formatDiaryDay(date: string): string {
   });
 }
 
+export type DiaryEventTotals = {
+  sprays: number;
+  waterMm: number;
+  nutrition: number;
+  plans: number;
+  entries: number;
+  lastDate: string | null;
+};
+
+/** Column totals for one paddock row in the paddock table. */
+export function summarizeDiaryEvents(events: DiaryEvent[]): DiaryEventTotals {
+  let sprays = 0;
+  let waterMm = 0;
+  let nutrition = 0;
+  let plans = 0;
+  let lastDate: string | null = null;
+  for (const event of events) {
+    if (event.type === 'spray') sprays += 1;
+    if (event.type === 'irrigation') waterMm += event.irrigationAmount ?? 0;
+    if (event.type === 'nutrition') nutrition += 1;
+    if (event.type === 'work' && (event.status ?? 'planned') === 'planned') plans += 1;
+    if (event.date && event.date !== 'undated' && (!lastDate || event.date > lastDate)) lastDate = event.date;
+  }
+  return { sprays, waterMm, nutrition, plans, entries: events.length, lastDate };
+}
+
 function entryCountLabel(count: number): string {
   return `${count} ${count === 1 ? 'entry' : 'entries'}`;
 }
@@ -188,7 +214,7 @@ export function sortDiaryBlockIds(
     if (b === 'general') return 1;
     const blockA = blocks.find((bl) => bl.id === a)?.name || '';
     const blockB = blocks.find((bl) => bl.id === b)?.name || '';
-    return blockA.localeCompare(blockB);
+    return blockA.localeCompare(blockB, undefined, { numeric: true });
   });
 }
 

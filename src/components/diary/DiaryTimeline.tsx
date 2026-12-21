@@ -9,6 +9,7 @@ import {
 } from '../../lib/farmDiaryView';
 import type { OrchardBlock } from '../../lib/mapStore';
 import { cn } from '../../lib/utils';
+import { DiaryPaddockTable } from './DiaryPaddockTable';
 import { DiaryTimelineEventCard } from './DiaryTimelineEventCard';
 
 type Props = {
@@ -172,36 +173,49 @@ export function DiaryTimeline({
         </div>
       </div>
 
+      {sections.length === 0 ? (
+        <div className="py-20 text-center space-y-3">
+          <p className="text-sm text-slate-500">
+            {searchQuery || filter !== 'all'
+              ? 'No matching entries.'
+              : focusBlockId
+                ? 'No diary entries for this block yet. Add a plan or log above.'
+                : 'No diary entries yet. Add a plan or log above.'}
+          </p>
+          {focusBlockId && (
+            <button
+              type="button"
+              onClick={() => onFocusBlock(null)}
+              className="text-sm font-semibold text-emerald-700 hover:text-emerald-900"
+            >
+              Show all farm blocks
+            </button>
+          )}
+        </div>
+      ) : arrange === 'paddocks' ? (
+        <DiaryPaddockTable
+          farmId={farmId}
+          blocks={blocks}
+          sections={sections}
+          focusBlockId={focusBlockId}
+          focusEventId={focusEventId}
+          canEdit={canEdit}
+          deleteConfirmId={deleteConfirmId}
+          onAskDelete={onAskDelete}
+          onCancelDelete={onCancelDelete}
+          onConfirmDelete={onConfirmDelete}
+          onAcceptSafety={onAcceptSafety}
+          onMarkDone={onMarkDone}
+          onCancelPlan={onCancelPlan}
+          onUnlinkIssue={onUnlinkIssue}
+        />
+      ) : (
       <div className="relative">
         <div className="absolute left-6 top-0 bottom-0 w-px bg-slate-200" />
 
         <div className="space-y-8">
-          {sections.length === 0 ? (
-            <div className="ml-16 py-20 text-center space-y-3">
-              <p className="text-sm text-slate-500">
-                {searchQuery || filter !== 'all'
-                  ? 'No matching entries.'
-                  : focusBlockId
-                    ? 'No diary entries for this block yet. Add a plan or log above.'
-                    : 'No diary entries yet. Add a plan or log above.'}
-              </p>
-              {focusBlockId && (
-                <button
-                  type="button"
-                  onClick={() => onFocusBlock(null)}
-                  className="text-sm font-semibold text-emerald-700 hover:text-emerald-900"
-                >
-                  Show all farm blocks
-                </button>
-              )}
-            </div>
-          ) : (
-            sections.map((section) => (
-                <div
-                  key={section.id}
-                  id={arrange === 'paddocks' ? `diary-block-${section.id}` : section.id}
-                  className="relative"
-                >
+            {sections.map((section) => (
+                <div key={section.id} id={section.id} className="relative">
                   <div className="mb-3 flex items-center gap-3 bg-white px-4 py-2.5 rounded-xl border border-slate-200">
                     <div>
                       <h2 className="text-base font-bold text-slate-900 tracking-tight">
@@ -219,7 +233,7 @@ export function DiaryTimeline({
                           <DiaryTimelineEventCard
                             event={event}
                             farmId={farmId}
-                            placeLabel={arrange === 'date' ? block?.name || 'Farm-wide' : undefined}
+                            placeLabel={block?.name || 'Farm-wide'}
                             focused={focusEventId === event.id}
                             canEdit={canEdit}
                             deleteConfirmId={deleteConfirmId}
@@ -236,23 +250,23 @@ export function DiaryTimeline({
                     })}
                   </div>
                 </div>
-              ))
-          )}
+            ))}
         </div>
-
-        {hasMore && (
-          <div className="ml-16 mt-8 flex justify-center">
-            <button
-              type="button"
-              onClick={onLoadMore}
-              disabled={isLoadingMore}
-              className="px-6 py-2.5 bg-slate-900 text-white text-sm font-medium rounded-xl hover:bg-slate-800 disabled:opacity-50 transition-colors"
-            >
-              {isLoadingMore ? 'Loading...' : 'Load older events'}
-            </button>
-          </div>
-        )}
       </div>
+      )}
+
+      {hasMore && (
+        <div className={cn('mt-8 flex justify-center', arrange !== 'paddocks' && 'ml-16')}>
+          <button
+            type="button"
+            onClick={onLoadMore}
+            disabled={isLoadingMore}
+            className="px-6 py-2.5 bg-slate-900 text-white text-sm font-medium rounded-xl hover:bg-slate-800 disabled:opacity-50 transition-colors"
+          >
+            {isLoadingMore ? 'Loading...' : 'Load older events'}
+          </button>
+        </div>
+      )}
     </div>
   );
 }
