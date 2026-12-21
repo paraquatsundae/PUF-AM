@@ -32,7 +32,6 @@ const FarmManagement = lazyWithRetry(() => import('./pages/FarmManagement').then
 const FarmDiary = lazyWithRetry(() => import('./pages/FarmDiary').then(m => ({ default: m.FarmDiary })));
 const About = lazyWithRetry(() => import('./pages/About').then(m => ({ default: m.About })));
 const OrchardMap = lazyWithRetry(() => import('./pages/OrchardMap').then(m => ({ default: m.OrchardMap })));
-const Financials = lazyWithRetry(() => import('./pages/Financials').then(m => ({ default: m.Financials })));
 const Admin = lazyWithRetry(() => import('./pages/Admin').then(m => ({ default: m.Admin })));
 const Settings = lazyWithRetry(() => import('./pages/Settings').then(m => ({ default: m.Settings })));
 const FarmSetup = lazyWithRetry(() => import('./pages/FarmSetup').then(m => ({ default: m.FarmSetup })));
@@ -165,14 +164,6 @@ export default function App() {
                   }
                 />
                 <Route path="field-ops" element={<Navigate to="/map" replace />} />
-                <Route
-                  path="financials"
-                  element={
-                    <ModuleRoute moduleId="financials">
-                      <Financials />
-                    </ModuleRoute>
-                  }
-                />
                 <Route
                   path="farm-setup"
                   element={

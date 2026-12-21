@@ -1,0 +1,15 @@
+{
+  "schemaVersion": 1,
+  "kind": "farm",
+  "id": "financials",
+  "version": "0.1.0",
+  "label": "Financials",
+  "blurb": "Paddock costs, revenue, and the product price list. An admin sees it. A field PIN needs financials on the grant.",
+  "category": "generic",
+  "modules": ["financials"],
+  "settingsDocId": "financial",
+  "settingsOwnedKeys": [],
+  "primaryPath": "/financials",
+  "author": "PUF-AM",
+  "license": "MIT"
+}

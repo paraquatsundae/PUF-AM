@@ -3,7 +3,6 @@ import {
   IconLayoutDashboard,
   IconMap,
   IconBook,
-  IconChartLine,
   IconUsers,
   IconSettings,
   IconInfoCircle,
@@ -124,7 +123,6 @@ export const navGroups: NavGroup[] = [
     name: 'Records',
     icon: IconClipboardList,
     items: mergePackNav('records', [
-      { name: 'Financials', href: '/financials', icon: IconChartLine, moduleId: 'financials' },
       { name: 'Farm Management', href: '/farm-management', icon: IconUsers, moduleId: 'farm_management' },
     ]),
   },

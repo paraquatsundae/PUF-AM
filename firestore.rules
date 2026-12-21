@@ -876,6 +876,47 @@ service cloud.firestore {
              (!('userBreakdown' in data) || data.userBreakdown is map);
     }
 
+    function isValidCropPlan(data) {
+      return hasOnlyAllowedFields(['id', 'season', 'blockId', 'crop', 'plantedHa', 'harvestedHa', 'tonnes', 'soldTonnes', 'createdAt', 'createdBy', 'updatedAt']) &&
+             hasRequiredFields(['id', 'season', 'blockId', 'crop', 'plantedHa', 'createdAt', 'createdBy']) &&
+             data.id is string && data.id.size() > 0 && data.id.size() < 100 &&
+             data.season is string && data.season.size() == 4 &&
+             data.blockId is string && data.blockId.size() > 0 && data.blockId.size() < 100 &&
+             data.crop is string && data.crop.size() > 0 && data.crop.size() < 80 &&
+             data.plantedHa is number && data.plantedHa > 0 && data.plantedHa < 100000 &&
+             (!('harvestedHa' in data) || (data.harvestedHa is number && data.harvestedHa >= 0 && data.harvestedHa < 100000)) &&
+             (!('tonnes' in data) || (data.tonnes is number && data.tonnes >= 0 && data.tonnes < 1000000)) &&
+             (!('soldTonnes' in data) || (data.soldTonnes is number && data.soldTonnes >= 0 && data.soldTonnes < 1000000)) &&
+             data.createdAt is string && data.createdAt.size() < 40 &&
+             data.createdBy is string && data.createdBy.size() > 0 && data.createdBy.size() < 128 &&
+             (!('updatedAt' in data) || (data.updatedAt is string && data.updatedAt.size() < 40));
+    }
+
+    function isValidLabourOperator(data) {
+      return hasOnlyAllowedFields(['id', 'name', 'ratePerHour', 'createdAt', 'createdBy']) &&
+             hasRequiredFields(['id', 'name', 'ratePerHour', 'createdAt', 'createdBy']) &&
+             data.id is string && data.id.size() > 0 && data.id.size() < 100 &&
+             data.name is string && data.name.size() > 0 && data.name.size() < 80 &&
+             data.ratePerHour is number && data.ratePerHour >= 0 && data.ratePerHour < 100000 &&
+             data.createdAt is string && data.createdAt.size() < 40 &&
+             data.createdBy is string && data.createdBy.size() > 0 && data.createdBy.size() < 128;
+    }
+
+    function isValidLabourEntry(data) {
+      return hasOnlyAllowedFields(['id', 'season', 'blockId', 'operation', 'operatorId', 'operatorName', 'ratePerHour', 'hours', 'createdAt', 'createdBy']) &&
+             hasRequiredFields(['id', 'season', 'blockId', 'operation', 'operatorId', 'operatorName', 'ratePerHour', 'hours', 'createdAt', 'createdBy']) &&
+             data.id is string && data.id.size() > 0 && data.id.size() < 100 &&
+             data.season is string && data.season.size() == 4 &&
+             data.blockId is string && data.blockId.size() > 0 && data.blockId.size() < 100 &&
+             data.operation is string && data.operation.size() > 0 && data.operation.size() < 80 &&
+             data.operatorId is string && data.operatorId.size() > 0 && data.operatorId.size() < 100 &&
+             data.operatorName is string && data.operatorName.size() > 0 && data.operatorName.size() < 80 &&
+             data.ratePerHour is number && data.ratePerHour >= 0 && data.ratePerHour < 100000 &&
+             data.hours is number && data.hours > 0 && data.hours < 10000 &&
+             data.createdAt is string && data.createdAt.size() < 40 &&
+             data.createdBy is string && data.createdBy.size() > 0 && data.createdBy.size() < 128;
+    }
+
     function isValidFinancialTransaction(data) {
       return hasOnlyAllowedFields(['id', 'date', 'type', 'category', 'amount', 'description', 'referenceId', 'blockId', 'createdAt', 'createdBy']) &&
              hasRequiredFields(['id', 'date', 'type', 'category', 'amount', 'description', 'createdAt', 'createdBy']) &&
@@ -903,10 +944,12 @@ service cloud.firestore {
     }
 
     function isValidFinancialSettings(data) {
-      return hasOnlyAllowedFields(['defaultLabourRate', 'defaultFuelPrice', 'currency', 'financialYearStart']) &&
+      return hasOnlyAllowedFields(['defaultLabourRate', 'defaultFuelPrice', 'fuelLitresPerHa', 'labourMode', 'currency', 'financialYearStart']) &&
              hasRequiredFields(['currency']) &&
              (!('defaultLabourRate' in data) || (data.defaultLabourRate is number && data.defaultLabourRate >= 0)) &&
              (!('defaultFuelPrice' in data) || (data.defaultFuelPrice is number && data.defaultFuelPrice >= 0)) &&
+             (!('fuelLitresPerHa' in data) || (data.fuelLitresPerHa is number && data.fuelLitresPerHa >= 0)) &&
+             (!('labourMode' in data) || data.labourMode in ['pool', 'hours']) &&
              data.currency is string && data.currency.size() > 0 && data.currency.size() < 10 &&
              (!('financialYearStart' in data) || (data.financialYearStart is string && data.financialYearStart.size() < 20));
     }
@@ -1368,6 +1411,42 @@ service cloud.firestore {
             resource.data.createdBy == request.auth.uid ||
             canMutateFarm(farmId)
           );
+      }
+
+      match /crop_plans/{cropPlanId} {
+        allow read: if isFarmMember(farmId);
+        allow create: if canMutateFarm(farmId) && isValidCropPlan(request.resource.data) &&
+          request.resource.data.id == cropPlanId &&
+          request.resource.data.createdBy == request.auth.uid;
+        allow update: if canMutateFarm(farmId) && isValidCropPlan(request.resource.data) &&
+          request.resource.data.id == cropPlanId &&
+          request.resource.data.createdBy == resource.data.createdBy &&
+          request.resource.data.createdAt == resource.data.createdAt;
+        allow delete: if canMutateFarm(farmId);
+      }
+
+      match /labour_operators/{operatorId} {
+        allow read: if isFarmMember(farmId);
+        allow create: if canMutateFarm(farmId) && isValidLabourOperator(request.resource.data) &&
+          request.resource.data.id == operatorId &&
+          request.resource.data.createdBy == request.auth.uid;
+        allow update: if canMutateFarm(farmId) && isValidLabourOperator(request.resource.data) &&
+          request.resource.data.id == operatorId &&
+          request.resource.data.createdBy == resource.data.createdBy &&
+          request.resource.data.createdAt == resource.data.createdAt;
+        allow delete: if canMutateFarm(farmId);
+      }
+
+      match /labour_entries/{entryId} {
+        allow read: if isFarmMember(farmId);
+        allow create: if canMutateFarm(farmId) && isValidLabourEntry(request.resource.data) &&
+          request.resource.data.id == entryId &&
+          request.resource.data.createdBy == request.auth.uid;
+        allow update: if canMutateFarm(farmId) && isValidLabourEntry(request.resource.data) &&
+          request.resource.data.id == entryId &&
+          request.resource.data.createdBy == resource.data.createdBy &&
+          request.resource.data.createdAt == resource.data.createdAt;
+        allow delete: if canMutateFarm(farmId);
       }
 
       match /financial_transactions/{transactionId} {

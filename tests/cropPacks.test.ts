@@ -133,6 +133,9 @@ describe('cropPacks catalog', () => {
       expect.arrayContaining(['blight', 'chill', 'water', 'nutrition', 'harvest', 'drying'])
     );
     expect(packModulesToExclude({})).not.toContain('farm_feed');
+    expect(packModulesToExclude({})).not.toContain('financials');
+    expect(defaultModulesWithoutCropPacks()).not.toContain('financials');
+    expect(offeredFarmModules(defaultModulesWithoutCropPacks(), {})).toContain('financials');
     expect(
       packModulesToExclude({
         farm_feed: { status: 'inactive', installedAt: '2026-01-01T00:00:00.000Z' },

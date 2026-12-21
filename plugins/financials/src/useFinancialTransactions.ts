@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import { collection, doc, getDocs, increment, limit, orderBy, query, writeBatch } from 'firebase/firestore';
-import { db } from '../firebase';
-import type { FinancialTx } from '../lib/financialsView';
+import { db } from '../../../src/firebase';
+import type { FinancialTx } from './financialsView';
 
 export type FinancialTxDraft = {
   date: string;

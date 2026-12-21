@@ -14,6 +14,13 @@ import {
   farmFeedManifest,
   farmFeedModules,
 } from './farmFeedPackage';
+import {
+  FINANCIALS_PACK_ID,
+  FINANCIALS_PRIMARY_PATH,
+  FINANCIALS_SETTINGS_OWNED_KEYS,
+  financialsManifest,
+  financialsModules,
+} from './financialsPackage';
 import type { PluginCategoryId } from './pluginCategories';
 
 export {
@@ -21,8 +28,13 @@ export {
   FARM_FEED_PRIMARY_PATH,
   FARM_FEED_SETTINGS_OWNED_KEYS,
 } from './farmFeedPackage';
+export {
+  FINANCIALS_PACK_ID,
+  FINANCIALS_PRIMARY_PATH,
+  FINANCIALS_SETTINGS_OWNED_KEYS,
+} from './financialsPackage';
 
-export const FARM_PACK_IDS = [FARM_FEED_PACK_ID] as const;
+export const FARM_PACK_IDS = [FARM_FEED_PACK_ID, FINANCIALS_PACK_ID] as const;
 export type FarmPackId = (typeof FARM_PACK_IDS)[number];
 
 export type FarmPackDef = {
@@ -47,6 +59,16 @@ export const FARM_PACKS: readonly FarmPackDef[] = [
     settingsDocId: farmFeedManifest.settingsDocId,
     settingsOwnedKeys: FARM_FEED_SETTINGS_OWNED_KEYS,
     primaryPath: FARM_FEED_PRIMARY_PATH,
+  },
+  {
+    id: FINANCIALS_PACK_ID,
+    label: financialsManifest.label,
+    blurb: financialsManifest.blurb,
+    category: financialsManifest.category,
+    modules: financialsModules,
+    settingsDocId: financialsManifest.settingsDocId,
+    settingsOwnedKeys: FINANCIALS_SETTINGS_OWNED_KEYS,
+    primaryPath: FINANCIALS_PRIMARY_PATH,
   },
 ];
 

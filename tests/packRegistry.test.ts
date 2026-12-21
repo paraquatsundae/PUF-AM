@@ -52,6 +52,16 @@ describe('pack UI registry (CP-04)', () => {
     expect(packRouteModuleIds()).toContain('farm_feed');
   });
 
+  it('exposes the financials farm pack on the records menu', () => {
+    const ui = getPackUi('financials')!;
+    expect(ui.routes.map((r) => r.path)).toContain('financials');
+    expect(ui.routes[0]?.moduleId).toBe('financials');
+    expect(allPackNavItems().some((i) => i.href === '/financials' && i.groupId === 'records')).toBe(
+      true
+    );
+    expect(packRouteModuleIds()).toContain('financials');
+  });
+
   it('lists the network pack after every crop pack and exposes its public routes and surfaces', () => {
     const ids = PACK_UI_REGISTRY.map((p) => p.packId);
     expect(ids[ids.length - 1]).toBe('freenet_host');
