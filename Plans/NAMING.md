@@ -18,6 +18,7 @@ Related plans (not duplicated here):
 | [`PLUGIN_AUTHORING.md`](PLUGIN_AUTHORING.md) | How to add a crop pack (file list). Start here; contract is `CROP_PACK_PLUGIN.md` |
 | [`FARM_MESSAGING.md`](FARM_MESSAGING.md) | Farm pack `farm_feed` (not a crop). Phase 0 + Phase 1 farm chat shipped 2026-09-15 |
 | [`FINANCIALS_AND_INPUTS.md`](FINANCIALS_AND_INPUTS.md) | Farm pack `financials` (not core, not a crop). Ledger paths stay `financial_transactions` and `inventory` |
+| [`PUF_MESH_P2P.md`](PUF_MESH_P2P.md) | PUF-Mesh: Iroh P2P sync for other farms, branch `mesh`, Perth host. Experimental. Google hosted path stays on `master` |
 | [`CROP_PACK_PLUGIN.md`](CROP_PACK_PLUGIN.md) | Crop-pack UI/settings seam (not Freenet) — gates, modules, pack surfaces |
 | [`BLIGHT_ENGINE_PLUGIN.md`](BLIGHT_ENGINE_PLUGIN.md) | Walnut blight pack settings home (reference crop pack) |
 | [`FREENET_OPERATOR_FLOW.md`](FREENET_OPERATOR_FLOW.md) §9 | Contribute vs communicate, what is published, what is sealed, what is not on Freenet (merged 2026-09-10; original archived) |
@@ -46,10 +47,15 @@ Related plans (not duplicated here):
 | **PUF-AM Desktop** | The Electron shell + installers (Fedora `rpm`/AppImage, Windows NSIS/portable). Docs shorthand for the packaged app | A separate product — it *is* PUF-AM; do not brand installers differently |
 | **PUF Freenet Host** | The in-app Freenet lifecycle plugin — unit `units/puf-freenet-host/`, package `@pufworks/puf-freenet-host`, `hostId` `puf-freenet-host` | The mist storage unit (`mist-freenet`); a user-visible app or service name |
 | **PUF-FN** | Future product name for the **Freenet client unit** when `units/puf-freenet-host/` forks into its own repo (in-app plugin today → standalone repo later) | Current mist storage unit (`mist-freenet`) or the host unit's present package name; not a shipping product yet |
+| **PUF-Mesh** | Internet-wide cooperative P2P sync for other farms: Iroh sidecar `puf-mesh`, beacon tokens, encrypted chunks. Work lives on git branch `mesh`. [`PUF_MESH_P2P.md`](PUF_MESH_P2P.md) | The Google hosted farm on `pufworks-am`; Freenet / mist; a crop pack |
+| **`puf-mesh`** | The embedded Iroh sidecar binary and the unit `units/puf-mesh/` | Freenet node; LAN hub; Cloud Run `pufom` |
+| **Farm shed-box** / **`farm-anchor`** | A farm’s own always-on `puf-mesh` that may hold that farm’s full copy | The PUFworks Shared Shed; a Google Cloud farm |
+| **Shared Shed** / **`shared-anchor`** | PUFworks catch-up cache: same `puf-mesh` binary, ciphertext only, hard quotas | A farm shed-box; Firestore; Freenet Opennet |
+| **Mesh host** | Perth VPS running `iroh-relay` + `shared-anchor`. Proposed public name `mesh.pufworks.farm` until George names it | `am.pufworks.farm`; Cloud Run `pufom`; Firebase Hosting |
 | **Crop pack** / **pack plugin** | Optional farm capability: catalog id, modules, routes, pack settings UI ([`CROP_PACK_PLUGIN.md`](CROP_PACK_PLUGIN.md); code in `plugins/<id>/src/`, discovered by `src/packs/registry.ts`) | Freenet host plugin, Capacitor plugin, npm marketplace install; farm feed (not a crop) |
 | **Farm pack** (`.pufom`) | Files & backup **export/import** — one compressed `.pufom` shelf. Existing UI: “Export farm pack” / “Import farm pack” | A Settings → Plugins row; farm feed |
 | **Farm pack** (plugin kind) | Docs/schema name for a **whole-farm** (not crop) capability. Ids **`farm_feed`** (farm feed + For you, [`FARM_MESSAGING.md`](FARM_MESSAGING.md)) and **`financials`** (paddock books, [`FINANCIALS_AND_INPUTS.md`](FINANCIALS_AND_INPUTS.md)). Same discovery as crop packs. Settings `category` is `generic`. Manifest `kind: farm`. **UI labels are “Farm feed” and “Financials”** — never “Install farm pack” (that phrase is the `.pufom`). | Crop pack; Freenet **network pack**; `.pufom` export; do not put this UI in `freenet_host` |
-| **Network pack** | Operator name for Freenet under Settings → Plugins → Network & storage. Code `kind` stays `system` (`freenet_host`). Ships in the app — not a zip Install | Crop pack; farm pack (`farm_feed`); `plugins/` zip drop |
+| **Network pack** | Operator name for a storage or transport plane under Settings → Plugins → Network & storage. Today that is Freenet (`freenet_host`). PUF-Mesh, when built, is a second network pack beside it, not a crop pack. Code `kind` stays `system`. Ships in the app — not a zip Install | Crop pack; farm pack (`farm_feed`); `plugins/` zip drop |
 | **Freenet node** | Bundled `freenet` / APK `:freenet` / an attached Freenet 0.2 listener on `:7509` | LAN hub. Do **not** say “Freenet hub” |
 | **LAN hub** | Desktop Express on the shed Wi‑Fi for paired tablets (`.pufom` shelf, join tickets) | A Freenet node; Freenet Android Node |
 | **Walnut blight** | UI / pack label for pack id `walnut_blight` | Generic “plugin”; Freenet units |
@@ -70,6 +76,8 @@ Related plans (not duplicated here):
 **Former names (context only):** PUFOM = Orchard Manager; Sentinut = early Android publisher id.
 
 **Decision — 2026-09-15:** Farm feed + For you is plugin kind **farm**, id **`farm_feed`**, not a crop pack and not inside `freenet_host`. Settings copy is **Farm feed**. Do not say “farm pack” in that UI — Files & backup already uses it for `.pufom`. [`FARM_MESSAGING.md`](FARM_MESSAGING.md). **Phase 0 + Phase 1 farm chat shipped.**
+
+**Decision — 2026-12-23:** PUF-Mesh is the free P2P path for other farms, on git branch `mesh`. It is not Freenet, not mist, and not the Google hosted farm. Identifiers: sidecar `puf-mesh`, modes `farm-anchor` and `shared-anchor`, host proposed as `mesh.pufworks.farm`. [`PUF_MESH_P2P.md`](PUF_MESH_P2P.md). Experimental — not production.
 
 **Decision — 2026-09-30:** Inside the Crop shell menu, a pack is either **Scout** or **Plan**. Scout is a field check (walnut blight, chill portions, wheat yield). Plan is a record or a budget (water, nutrition, drying). Harvest stays under **Records**. This is `navItems.section` (`scout` | `plan`) on a `groupId: 'crop'` item. It is not a Settings → Plugins `category`, not a new pack `kind`, and not a fifth phone-nav button. Field, records, and system items do not set a section.
 
@@ -95,7 +103,8 @@ Related plans (not duplicated here):
 | electron-builder build resources | `desktop/resources/` (`icon.png`) | **Not** the default `build/` — gitignored here |
 | Bundled Freenet binaries (build input) | `vendor/freenet/<os>-<arch>/` | `<os>` is electron-builder `${os}` (`linux`/`win`/`mac`); gitignored |
 | Cloud Run service | `pufom-…a.run.app` | Phase B — DNS cutover planned |
-| Public URL | `https://am.pufworks.farm` | Canonical; `APP_URL` / `VITE_APP_URL` |
+| Public URL | `https://am.pufworks.farm` | Canonical Google hosted app; `APP_URL` / `VITE_APP_URL`. Mesh host is a different system ([`PUF_MESH_P2P.md`](PUF_MESH_P2P.md)) |
+| Git branch `mesh` | PUF-Mesh work for other farms | `master` Google deploys; do not point `mesh` at `pufworks-am` |
 | mDNS LAN sync | `_pufom-sync._tcp` (`PUFOM_MDNS_TYPE`) | Dual-advertise if renamed |
 | Android Java package | `com.sentinut.farm` | Keep with `appId` |
 | Site asset paths | `/assets/pufom/`, `/downloads/pufom/` | Alias `/pufam/` when APK renamed |
@@ -139,6 +148,9 @@ Related plans (not duplicated here):
 | ~~`FREENET_TRANSPORT`~~, ~~`FDEV_BIN`~~, ~~`PUF_FDEV_BIN`~~, ~~`FREENET_FCP_HOST`~~, ~~`FREENET_FCP_PORT`~~ | — | **Removed 2026-09-11** (`FREENET_NETWORK_PACK.md` Phase 2). There is one wire, so no transport selector; PUT is the app's own WS client, so no `fdev`; the Hyphanet FCP backend is deleted. Setting any of them does nothing |
 | `PUF_CLOUD_API_BASE` | Desktop main | Override for cloud-only routes (`/api/auth/*`, `/api/weather/*`); default `https://am.pufworks.farm` |
 | `DPIRD_API_KEY` | **Server only** | Never `VITE_*` — would bake into APK |
+| `PUF_MESH_RELAY_URL` | `puf-mesh` / Settings | Perth `iroh-relay` URL. Documented default only — never a private VPS IP in the repo. Planned on branch `mesh` ([`PUF_MESH_P2P.md`](PUF_MESH_P2P.md)) |
+| `PUF_MESH_BOOTSTRAP_PEERS` | `puf-mesh` | Shared Shed and other bootstrap NodeIDs. Planned on branch `mesh` |
+| `PUF_MESH_LIVE` | Tests | `1` opts into live relay / 4G tests. Hermetic `cargo test` stays the default. Matches `FREENET_LIVE_WS=1` |
 
 Template: [`.env.example`](../.env.example). **Rule:** secrets and provider keys that must not ship in the client bundle **never** use the `VITE_` prefix. Exception, 18 Oct 2026: `VITE_CARTO_BASEMAP_KEY`, which CARTO requires on the browser tile URL.
 

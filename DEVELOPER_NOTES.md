@@ -1,8 +1,8 @@
 # Developer Notes: Architecture
 
-**Last updated:** 21 December 2026  
-**Current shape:** One React SPA in three shells — workshop (`npm run dev`), Electron desktop (AppImage / portable exe), Capacitor APK. Firebase Auth + invite PIN is the shipping cloud path; mist/Freenet stays experimental. Packs are folders under `plugins/<id>/`, discovered at build time.  
-**Companions:** [`Plans/README.md`](Plans/README.md) · [`Plans/ROADMAP.md`](Plans/ROADMAP.md) · [`Plans/NAMING.md`](Plans/NAMING.md) · [`Plans/PLUGIN_AUTHORING.md`](Plans/PLUGIN_AUTHORING.md) · [`Plans/CROP_PACK_PLUGIN.md`](Plans/CROP_PACK_PLUGIN.md) · [`Plans/FINANCIALS_AND_INPUTS.md`](Plans/FINANCIALS_AND_INPUTS.md)
+**Last updated:** 23 December 2026  
+**Current shape:** One React SPA in three shells — workshop (`npm run dev`), Electron desktop (AppImage / portable exe), Capacitor APK. Firebase Auth + invite PIN is the shipping cloud path; mist/Freenet stays experimental. PUF-Mesh for other farms is planned on branch `mesh` and does not replace the Google host. Packs are folders under `plugins/<id>/`, discovered at build time.  
+**Companions:** [`Plans/README.md`](Plans/README.md) · [`Plans/ROADMAP.md`](Plans/ROADMAP.md) · [`Plans/NAMING.md`](Plans/NAMING.md) · [`Plans/PLUGIN_AUTHORING.md`](Plans/PLUGIN_AUTHORING.md) · [`Plans/CROP_PACK_PLUGIN.md`](Plans/CROP_PACK_PLUGIN.md) · [`Plans/FINANCIALS_AND_INPUTS.md`](Plans/FINANCIALS_AND_INPUTS.md) · [`Plans/PUF_MESH_P2P.md`](Plans/PUF_MESH_P2P.md)
 
 Packaging sizes as of 12 Aug 2026: AppImage **~157 MB**, Windows portable **~103 MB**, debug APK **~7.5 MB**. Mist opt-in is Settings (desktop prefs); `MIST_FREENET=1` is a workshop override.
 
@@ -16,7 +16,7 @@ Quick map: operators see **PUF-AM** (`src/brand.ts`); wire/sync stays **PUFOM** 
 
 ### Mist network & storage (experimental)
 
-**Firebase Auth + invite PINs remain the shipping path.** A longer-term “mist” design (local-first + Reticulum on-farm mesh + Freenet-style encrypted peer redundancy, no email / no subscription cloud) is documented as an **experimental fork** — do not merge it over production auth until proven.
+**Firebase Auth + invite PINs remain the shipping path.** PUF-Mesh is a separate experimental plan for other farms, on branch `mesh`: [`Plans/PUF_MESH_P2P.md`](Plans/PUF_MESH_P2P.md). It does not change `pufworks-am` or `am.pufworks.farm`. A longer-term “mist” design (local-first + Reticulum on-farm mesh + Freenet-style encrypted peer redundancy, no email / no subscription cloud) is documented as an **experimental fork** — do not merge it over production auth until proven.
 
 - **2026-09-11 — FarmCode-first login join.** `/login` lands on one box (`Plans/LOGIN_JOIN_SINGLE_BOX.md`). A ticket typed first is held (session draft, ticket only); the FarmCode is never in the ticket. Hosted web refuses Freenet codes (decision 5).
 
