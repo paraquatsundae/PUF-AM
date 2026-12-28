@@ -32,6 +32,7 @@ export default tseslint.config(
       'units/**/target/**',
       'android/**',
       'ios/**',
+      'tmp/**',
       '**/*.d.ts',
     ],
   },
@@ -151,7 +152,7 @@ export default tseslint.config(
   },
 
   {
-    files: ['**/*.test.{ts,tsx}', 'tests/**/*.{ts,tsx}', '**/*.config.{ts,js}', 'tmp/**'],
+    files: ['**/*.test.{ts,tsx}', 'tests/**/*.{ts,tsx}', '**/*.config.{ts,js}'],
     rules: {
       '@typescript-eslint/no-explicit-any': 'off',
       'no-empty': 'off',

@@ -51,7 +51,7 @@ describe('parseFreenetLogContractLine', () => {
   });
 
   it('does not invent hops from relay, subscribe, neighbor, or HTML', () => {
-    const opts = { nowMs: NOW, freshMs: null as const };
+    const opts = { nowMs: NOW, freshMs: null };
     expect(parseFreenetLogContractLine(GET_RELAY, opts)).toBeNull();
     expect(parseFreenetLogContractLine(SUBSCRIBE, opts)).toBeNull();
     expect(parseFreenetLogContractLine(NEIGHBOR, opts)).toBeNull();
