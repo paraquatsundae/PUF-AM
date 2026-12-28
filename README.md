@@ -142,6 +142,7 @@ Full index (every plan, its status, and where archived docs went): [`Plans/READM
 | [`Plans/FIREBASE_BILLING.md`](Plans/FIREBASE_BILLING.md) | Who pays for a cloud farm: enrolment gate, BYO Firebase, refuse-list |
 | [`Plans/AUTH_INVITE_PIN.md`](Plans/AUTH_INVITE_PIN.md) | Invite PIN auth (production) |
 | [`Plans/SETTINGS_SYNC_AND_CREW.md`](Plans/SETTINGS_SYNC_AND_CREW.md) | Settings → Sync, join tickets, auto-sync ladder, farm gateway — most-cited plan in source (`§n` references) |
+| [`Plans/PUF_MESH_P2P.md`](Plans/PUF_MESH_P2P.md) | PUF-Mesh on branch `mesh`: other-farm P2P sync. Google hosted path stays on `master` |
 | [`Plans/LOCAL_DATA_STORAGE.md`](Plans/LOCAL_DATA_STORAGE.md) | Every local store — IndexedDB, localStorage, Firestore paths, Android sandbox, Electron `userData`, LAN shelves — and which are authoritative rather than cache. |
 | [`Plans/DEPLOY_CLOUD_RUN.md`](Plans/DEPLOY_CLOUD_RUN.md) § Android dev builds | Emulator / LAN / packaged APK workflows (offline-basemap history archived) |
 | [`Plans/DPIRD_CACHE_FRESHNESS.md`](Plans/DPIRD_CACHE_FRESHNESS.md) | DPIRD overcall leftovers: `ensure-cache` 2-hour skip, dryer hourly proxy, chill completed-season freeze. |

@@ -4,7 +4,7 @@ Read this first. It orients an agent; it does not replace the plans. Identifiers
 
 ## 1. What this repo is
 
-PUF-AM (also written PUFAM; "PUF" is the Prototype Until Failure workshop, "AM" is Ag Manager) is a paddock-first farm-management app for mixed enterprises: farm map, diary, seasonal records, team access by invite PIN, and optional packs — crop tools (walnut blight, chill portions, crop assessment, drying, water, nutrition, harvest, prescription maps, weed RX), field bins, sensors, the farm packs farm feed and financials, and an experimental Freenet network pack. Crop packs are not Freenet plugins. One codebase ships four shells: the web app at `https://am.pufworks.farm`, a Capacitor Android APK, an Electron desktop app, and a LAN hub mode of the same Express server. Production storage is Firebase (Firestore + Auth) on project `pufworks-am`; an experimental peer-storage path over Freenet 0.2, codenamed "mist", exists behind `VITE_MIST_EXPERIMENTAL` and is not the shipping path. The Android application id `com.sentinut.farm` and the legacy wire/storage ids (`.pufom`, `pufom_*`, `sentinut_*`, `_pufom-sync._tcp`) are frozen for continuity — operators see PUF-AM, the wire still says PUFOM.
+PUF-AM (also written PUFAM; "PUF" is the Prototype Until Failure workshop, "AM" is Ag Manager) is a paddock-first farm-management app for mixed enterprises: farm map, diary, seasonal records, team access by invite PIN, and optional packs — crop tools (walnut blight, chill portions, crop assessment, drying, water, nutrition, harvest, prescription maps, weed RX), field bins, sensors, the farm packs farm feed and financials, and an experimental Freenet network pack. Crop packs are not Freenet plugins. One codebase ships four shells: the web app at `https://am.pufworks.farm`, a Capacitor Android APK, an Electron desktop app, and a LAN hub mode of the same Express server. Production storage is Firebase (Firestore + Auth) on project `pufworks-am`; an experimental peer-storage path over Freenet 0.2, codenamed "mist", exists behind `VITE_MIST_EXPERIMENTAL` and is not the shipping path. PUF-Mesh (Iroh P2P for other farms) is planned on git branch `mesh` and must not replace or deploy onto that Google host — [`Plans/PUF_MESH_P2P.md`](Plans/PUF_MESH_P2P.md). The Android application id `com.sentinut.farm` and the legacy wire/storage ids (`.pufom`, `pufom_*`, `sentinut_*`, `_pufom-sync._tcp`) are frozen for continuity — operators see PUF-AM, the wire still says PUFOM.
 
 ## 2. Where things live
 
@@ -37,6 +37,7 @@ Start at [`Plans/README.md`](Plans/README.md) for the full table. The load-beari
 | [`Plans/FIREBASE_BILLING.md`](Plans/FIREBASE_BILLING.md) | Anything that can put a read, write or function call on George's bill; BYO Firebase; the create-farm gate (§5.1) |
 | [`Plans/SETTINGS_SYNC_AND_CREW.md`](Plans/SETTINGS_SYNC_AND_CREW.md) | Settings → Sync cards, join tickets/grants, auto-sync ladder, farm gateway, People list |
 | [`Plans/FREENET_OPERATOR_FLOW.md`](Plans/FREENET_OPERATOR_FLOW.md) | Any Freenet/mist operator-facing change; known holes and their status are §8; what is on Freenet is §9 |
+| [`Plans/PUF_MESH_P2P.md`](Plans/PUF_MESH_P2P.md) | PUF-Mesh work on branch `mesh`: other-farm P2P sync, Perth host, isolation from `pufworks-am` |
 
 Source comments cite plans as `Plans/X.md §n`, `Plans/reference/X.md §n`, or (for three decision records) `Plans/archive/X.md`. Follow the citation before changing the code it annotates. The Freenet desktop / APK plugin designs and the mist storage design are under `Plans/reference/` — read them, do not act on them as open plans.
 
@@ -58,6 +59,7 @@ Each of these is stated in a plan; the plan has the reasoning.
 - `australia-southeast1` has no native Cloud Run domain mappings. `am.pufworks.farm` is served by a Firebase Hosting rewrite to Cloud Run; do not try `gcloud run domain-mappings` there. (`DEPLOY_CLOUD_RUN.md`)
 - Do not renumber or retitle sections in `Plans/reference/DESKTOP_FREENET_PLUGIN.md`, `Plans/reference/APK_FREENET_PLUGIN.md`, `Plans/reference/MIST_NETWORK_STORAGE.md`, `Plans/reference/MIST_TWO_FEDORA_FREENET.md` or `Plans/SETTINGS_SYNC_AND_CREW.md`. Source comments cite them by `§n` and section title. Moving or renaming any plan means updating every code comment, script string, config path and CI message in the same commit (`NAMING.md` §9).
 - Crop packs are not Freenet plugins, and Freenet is a network pack, not a crop pack. Keep the two vocabularies apart. (`NAMING.md` §1)
+- PUF-Mesh work stays on branch `mesh`. Do not deploy it to `pufworks-am`, Cloud Run `pufom`, or `am.pufworks.farm`. (`PUF_MESH_P2P.md` §1–§2)
 
 ## 5. Commands
 

@@ -24,6 +24,7 @@ import { hasMistDeviceSession, mistSessionCloudFarmId } from './mistDeviceSessio
 import { isFreenetHostHoldOff } from '../lib/freenetHostHoldOff.ts';
 import { freenetFarmPublishInFlight } from './freenetPublishLock.ts';
 import {
+  getMistHotPublishStatus,
   isBonesPublishPending,
   markBonesPublishPending,
   saveMistBonesPublishStatus,

@@ -119,9 +119,10 @@ describe('getFreenetPackTransport', () => {
   });
 
   it('honours a pinned transport for tests', () => {
+    expect(getFreenetPackTransport().kind).toBe('relay');
     const pinned = { kind: 'host' } as ReturnType<typeof getFreenetPackTransport>;
     setFreenetPackTransportForTests(pinned);
-    expect(getFreenetPackTransport()).toBe(pinned);
+    expect(getFreenetPackTransport().kind).toBe('host');
   });
 });
 

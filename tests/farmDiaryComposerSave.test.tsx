@@ -84,7 +84,7 @@ describe('composer save feedback', () => {
 
   it('links a field issue only on the first paddock when a plan covers several', async () => {
     vi.useFakeTimers();
-    const save = vi.fn((_event: unknown) => Promise.resolve({ id: 'plan-1' }));
+    const save = vi.fn((_event: unknown) => Promise.resolve());
     const { result, markIssueInProgress } = setup(save);
     act(() => {
       result.current.setSelectedBlockIds(['14', '3']);
