@@ -216,6 +216,9 @@ Names and rename policy live here; **contents, authority, and how each store is 
 | `pufam.farmStoreBackend` | `farmStoreBackend.ts` |
 | `pufam.financialSeasonStart.{farmId}` | `plugins/financials/src/financialSettings.ts` — workshop copy of `settings/financial` (season start, fuel, wage pool). Hosted farms use the Firestore doc. Added 2026-12-07 (`FINANCIALS_AND_INPUTS.md`) |
 | `pufam.cropPlans.{farmId}` | `plugins/financials/src/cropPlanStore.ts` — workshop copy of `crop_plans`. Added 2026-12-07 |
+| `pufam.commodityBudgets.{farmId}` | `plugins/financials/src/commodityBudgetStore.ts` — workshop copy of `commodity_budgets`. Added 2027-01-02 |
+| `pufam.planInputs.{farmId}` | `plugins/financials/src/planInputStore.ts` — workshop copy of `plan_inputs`. Added 2027-01-02 |
+| `pufam.productLibrary.{farmId}` | `plugins/financials/src/productLibraryStore.ts` — workshop copy of `inventory`. Added 2027-01-02 |
 | `pufam.labourOperators.{farmId}` | `plugins/financials/src/labourStore.ts` — workshop copy of `labour_operators`. Added 2026-12-07 (`FINANCIALS_AND_INPUTS.md`) |
 | `pufam.labourEntries.{farmId}` | `plugins/financials/src/labourStore.ts` — workshop copy of `labour_entries`. Added 2026-12-07 (`FINANCIALS_AND_INPUTS.md`) |
 | `pufam.mist.session.v1` | `mistDeviceSession.ts` |
@@ -317,7 +320,9 @@ Top-level collections (production):
 | `farms/{farmId}/financial_transactions/{id}` | Income and expense lines. Optional `blockId`. Optional `referenceId` points at an inventory product when the line came from a product use |
 | `farms/{farmId}/budgets/{id}` | Category total for a calendar year. Not a crop price |
 | `farms/{farmId}/inventory/{id}` | Product library (seed, fertiliser, chemical). The collection exists; the library page is Phase 3 of `FINANCIALS_AND_INPUTS.md` |
-| `farms/{farmId}/crop_plans/{id}` | One crop on one block for one season: `season`, `blockId`, `crop`, `plantedHa`, optional `harvestedHa`, `tonnes`, and `soldTonnes`. The hectares on a block cannot exceed `areaHa`. Blank tonnes are not zero. Added 2026-12-07 (`FINANCIALS_AND_INPUTS.md`) |
+| `farms/{farmId}/crop_plans/{id}` | One crop on one block for one season: `season`, `blockId`, `crop`, `plantedHa`, optional `harvestedHa`, `tonnes`, and `soldTonnes`. Optional budget yields `yieldLow`, `yieldMid`, `yieldHigh` (t/ha) for that paddock. The hectares on a block cannot exceed `areaHa`. Blank tonnes are not zero. Added 2026-12-07; paddock yields 2027-01-02 (`FINANCIALS_AND_INPUTS.md`) |
+| `farms/{farmId}/commodity_budgets/{id}` | Season budget prices for one commodity: `season`, `commodity`, optional `priceLow`, `priceMid`, `priceHigh` ($/t). Added 2027-01-02 (`FINANCIALS_AND_INPUTS.md`) |
+| `farms/{farmId}/plan_inputs/{id}` | Planned input on one crop plan: `season`, `cropPlanId`, `blockId`, `productName`, `rate`, `rateUnit`, `unitPrice`, `priceUnit`, `cost`. Optional `productId`. Not a cash-book line. Added 2027-01-02 (`FINANCIALS_AND_INPUTS.md`) |
 | `farms/{farmId}/labour_operators/{id}` | A person and their dollars per hour: `name`, `ratePerHour`. Added 2026-12-07 (`FINANCIALS_AND_INPUTS.md`) |
 | `farms/{farmId}/labour_entries/{id}` | Hours on one block for one operation in one season: `season`, `blockId`, `operation`, `operatorId`, `operatorName`, `ratePerHour`, `hours`. The rate is the one logged, not a live lookup. Overhead, not a transaction. Added 2026-12-07 (`FINANCIALS_AND_INPUTS.md`) |
 | `farms/{farmId}/harvests/{id}` | Harvest records |

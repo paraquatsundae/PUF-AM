@@ -1,4 +1,4 @@
-import React, { Fragment, useMemo, useState } from 'react';
+import React, { Fragment, useEffect, useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { canWriteFarmData } from '../../../shared/auth/farmModules';
 import { useAuth } from '../../../src/contexts/AuthContext';
@@ -21,7 +21,8 @@ import {
   moneyExact,
 } from './financialsView';
 import { useFinancialSettings } from './useFinancialSettings';
-import { CropPlanPanel } from './CropPlanPanel';
+import { PlanningSection } from './PlanningSection';
+import { listCropPlans } from './cropPlanStore';
 import { cropCards } from './cropCard';
 import { CropCards } from './CropCards';
 import { overheadShares } from './overhead';
@@ -71,6 +72,7 @@ export function Financials() {
   const season = pickedSeason ?? seasonForDate(todayIso, start) ?? Number(todayIso.slice(0, 4));
   const [modalOpen, setModalOpen] = useState(false);
   const [modalType, setModalType] = useState<'expense' | 'income'>('expense');
+  const [tab, setTab] = useState<'books' | 'planning'>('books');
 
   const yearOptions = useMemo(() => {
     const options = financialSeasonOptions(transactions, start, todayIso);
@@ -87,6 +89,17 @@ export function Financials() {
   const startDay = Number(startParts.slice(3, 5));
   const blockRows = useMemo(() => financialBlockRows(yearTxs, blocks), [blocks, yearTxs]);
   const hoursMode = settings.labourMode === 'hours';
+
+  useEffect(() => {
+    if (!farmId) return;
+    let cancelled = false;
+    void listCropPlans(farmId, String(season)).then((rows) => {
+      if (!cancelled) setCropPlans(rows);
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, [farmId, season]);
   const shares = useMemo(
     () =>
       overheadShares(cropPlans, {
@@ -205,6 +218,49 @@ export function Financials() {
           </div>
         </header>
 
+        <div className="flex gap-2">
+          <button
+            type="button"
+            onClick={() => setTab('books')}
+            className={
+              tab === 'books'
+                ? 'px-3 py-2 rounded-lg bg-slate-900 text-white text-sm font-semibold'
+                : 'px-3 py-2 rounded-lg border border-slate-200 text-sm font-medium text-slate-700'
+            }
+          >
+            Books
+          </button>
+          <button
+            type="button"
+            onClick={() => setTab('planning')}
+            className={
+              tab === 'planning'
+                ? 'px-3 py-2 rounded-lg bg-slate-900 text-white text-sm font-semibold'
+                : 'px-3 py-2 rounded-lg border border-slate-200 text-sm font-medium text-slate-700'
+            }
+          >
+            Planning
+          </button>
+        </div>
+
+        {tab === 'planning' && farmId && (
+          <PlanningSection
+            farmId={farmId}
+            farmName="Farm"
+            season={season}
+            blocks={blocks}
+            canEdit={canWriteFarmData(userData?.role)}
+            uid={userData?.uid ?? user?.uid}
+            settings={settings}
+            labourEntries={labourEntries}
+            hoursMode={hoursMode}
+            onPlansChange={setCropPlans}
+          />
+        )}
+
+        {tab === 'books' && (
+        <>
+
         <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
           <div className="bg-white rounded-xl border border-slate-200 p-4">
             <div className="flex items-center gap-2 text-xs font-bold uppercase tracking-wide text-slate-500">
@@ -271,15 +327,6 @@ export function Financials() {
             </span>
           </button>
         </section>
-
-        <CropPlanPanel
-          farmId={farmId}
-          season={season}
-          blocks={blocks}
-          canEdit={canWriteFarmData(userData?.role)}
-          uid={userData?.uid ?? user?.uid}
-          onPlansChange={setCropPlans}
-        />
 
         <OverheadCard
           isAdmin={Boolean(isAdmin)}
@@ -497,6 +544,8 @@ export function Financials() {
             ))}
           </ul>
         </section>
+        </>
+        )}
       </div>
 
       <AddTransactionModal
