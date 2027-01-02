@@ -25,7 +25,7 @@ describe('financialsView', () => {
       tx({ id: '1', date: '2024-01-01', type: 'expense', amount: 1 }),
       tx({ id: '2', date: '2021-06-01', type: 'income', amount: 2 }),
     ];
-    expect(financialYearOptions(rows, 2026)).toEqual([2026, 2025, 2024, 2021]);
+    expect(financialYearOptions(rows, 2026)).toEqual([2027, 2026, 2025, 2024, 2021]);
   });
 
   it('filters a year and totals income vs expense', () => {

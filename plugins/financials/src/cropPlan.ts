@@ -16,6 +16,10 @@ export type CropPlan = {
   tonnes?: number;
   /** Tonnes actually sold. Blank is not zero, and unsold grain is not revenue. */
   soldTonnes?: number;
+  /** Budget yield for this paddock plan. Blank is not zero. */
+  yieldLow?: number;
+  yieldMid?: number;
+  yieldHigh?: number;
   createdAt: string;
   createdBy: string;
   updatedAt?: string;
@@ -35,6 +39,9 @@ export function cropPlanDocument(plan: CropPlan): CropPlan {
   if (plan.harvestedHa != null) doc.harvestedHa = plan.harvestedHa;
   if (plan.tonnes != null) doc.tonnes = plan.tonnes;
   if (plan.soldTonnes != null) doc.soldTonnes = plan.soldTonnes;
+  if (plan.yieldLow != null) doc.yieldLow = plan.yieldLow;
+  if (plan.yieldMid != null) doc.yieldMid = plan.yieldMid;
+  if (plan.yieldHigh != null) doc.yieldHigh = plan.yieldHigh;
   if (plan.updatedAt) doc.updatedAt = plan.updatedAt;
   return doc;
 }

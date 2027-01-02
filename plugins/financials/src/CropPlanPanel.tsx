@@ -1,9 +1,53 @@
 import { useEffect, useMemo, useState } from 'react';
 import { cropPlanHaOver, plantedHaOnBlock, type CropPlan } from './cropPlan';
 import { deleteCropPlan, listCropPlans, saveCropPlan } from './cropPlanStore';
+import { deletePlanInputsForCrop } from './planInputStore';
+import { PlanInputEditor } from './PlanInputEditor';
+import type { PlanInput } from './planInput';
+import type { LibraryProduct } from './productLibrary';
 
 function harvestText(value: number | undefined): string {
   return value == null ? '' : String(value);
+}
+
+function YieldFields({
+  plan,
+  onCommit,
+}: {
+  plan: CropPlan;
+  onCommit: (patch: { yieldLow?: number; yieldMid?: number; yieldHigh?: number }) => void;
+}) {
+  const commit = (raw: string, key: 'yieldLow' | 'yieldMid' | 'yieldHigh') => {
+    const text = raw.trim();
+    if (!text) {
+      onCommit({ [key]: undefined });
+      return;
+    }
+    const next = Number(text);
+    if (!Number.isFinite(next) || next < 0) return;
+    onCommit({ [key]: Math.round(next * 100) / 100 });
+  };
+  return (
+    <div className="mt-2 grid grid-cols-3 gap-2">
+      {(
+        [
+          ['yieldLow', 'Low t/ha'],
+          ['yieldMid', 'Medium t/ha'],
+          ['yieldHigh', 'High t/ha'],
+        ] as const
+      ).map(([key, label]) => (
+        <label key={key} className="flex flex-col gap-1 text-[11px] font-semibold uppercase tracking-wide text-slate-500">
+          {label}
+          <input
+            inputMode="decimal"
+            defaultValue={harvestText(plan[key])}
+            onBlur={(e) => commit(e.target.value, key)}
+            className="bg-white border border-slate-200 rounded-lg px-2 py-1.5 text-sm font-medium text-slate-800 normal-case"
+          />
+        </label>
+      ))}
+    </div>
+  );
 }
 
 function HarvestFields({
@@ -78,6 +122,9 @@ export function CropPlanPanel({
   canEdit,
   uid,
   onPlansChange,
+  products = [],
+  inputs = [],
+  onInputsChange,
 }: {
   farmId: string;
   season: number;
@@ -85,6 +132,9 @@ export function CropPlanPanel({
   canEdit: boolean;
   uid: string | undefined;
   onPlansChange?: (plans: CropPlan[]) => void;
+  products?: LibraryProduct[];
+  inputs?: PlanInput[];
+  onInputsChange?: (rows: PlanInput[]) => void;
 }) {
   const seasonId = String(season);
   const [plans, setPlans] = useState<CropPlan[]>([]);
@@ -165,7 +215,14 @@ export function CropPlanPanel({
 
   const saveHarvest = async (
     plan: CropPlan,
-    patch: { harvestedHa?: number; tonnes?: number; soldTonnes?: number }
+    patch: {
+      harvestedHa?: number;
+      tonnes?: number;
+      soldTonnes?: number;
+      yieldLow?: number;
+      yieldMid?: number;
+      yieldHigh?: number;
+    }
   ) => {
     if (!canEdit) return;
     const next: CropPlan = {
@@ -175,6 +232,9 @@ export function CropPlanPanel({
     if ('harvestedHa' in patch) next.harvestedHa = patch.harvestedHa;
     if ('tonnes' in patch) next.tonnes = patch.tonnes;
     if ('soldTonnes' in patch) next.soldTonnes = patch.soldTonnes;
+    if ('yieldLow' in patch) next.yieldLow = patch.yieldLow;
+    if ('yieldMid' in patch) next.yieldMid = patch.yieldMid;
+    if ('yieldHigh' in patch) next.yieldHigh = patch.yieldHigh;
     try {
       await saveCropPlan(farmId, next);
       setPlans((rows) => rows.map((row) => (row.id === plan.id ? next : row)));
@@ -188,7 +248,9 @@ export function CropPlanPanel({
     if (!canEdit) return;
     try {
       await deleteCropPlan(farmId, plan.id);
+      await deletePlanInputsForCrop(farmId, plan.id);
       setPlans((rows) => rows.filter((row) => row.id !== plan.id));
+      onInputsChange?.(inputs.filter((row) => row.cropPlanId !== plan.id));
       setError(null);
     } catch {
       setError('Could not remove that crop.');
@@ -203,9 +265,10 @@ export function CropPlanPanel({
   return (
     <section className="bg-white rounded-xl border border-slate-200 overflow-hidden">
       <div className="px-4 py-3 border-b border-slate-100">
-        <h2 className="text-sm font-bold text-slate-900">Crop plan · {season}</h2>
+        <h2 className="text-sm font-bold text-slate-900">Paddock plans · {season}</h2>
         <p className="text-xs text-slate-500 mt-1">
           One crop on a block, or a split. The hectares cannot add up to more than the block.
+          Each paddock has its own low, medium, and high yield.
         </p>
       </div>
       {canEdit && sortedBlocks.length > 0 && (
@@ -282,7 +345,20 @@ export function CropPlanPanel({
                     {area > 0 ? ` · ${used} of ${area} ha planned · ${left} ha left` : ''}
                   </p>
                   {canEdit ? (
-                    <HarvestFields plan={plan} onCommit={(patch) => void saveHarvest(plan, patch)} />
+                    <>
+                      <YieldFields plan={plan} onCommit={(patch) => void saveHarvest(plan, patch)} />
+                      <HarvestFields plan={plan} onCommit={(patch) => void saveHarvest(plan, patch)} />
+                      <PlanInputEditor
+                        farmId={farmId}
+                        season={seasonId}
+                        plan={plan}
+                        inputs={inputs}
+                        products={products}
+                        canEdit={canEdit}
+                        uid={uid}
+                        onChange={(rows) => onInputsChange?.(rows)}
+                      />
+                    </>
                   ) : (
                     <p className="text-xs text-slate-500 mt-1">
                       {plan.harvestedHa != null ? `${plan.harvestedHa} ha harvested` : 'Harvest not recorded'}

@@ -1,6 +1,6 @@
 # Financials (farm pack)
 
-Paddock books: income and expense lines, a season crop plan, fuel and labour overhead, and the product list. An admin sees it. A field PIN needs `financials` on the grant.
+Paddock books and a season Planning tab: income and expense lines, crop plans, commodity prices, paddock yields, planned inputs, a profit matrix, and breakevens. An admin sees it. A field PIN needs `financials` on the grant. Plan costs stay out of the cash book.
 
 **Not a crop pack. Not Freenet. Not a `.pufom` farm pack.** Settings tile says **Financials**.
 

@@ -877,7 +877,7 @@ service cloud.firestore {
     }
 
     function isValidCropPlan(data) {
-      return hasOnlyAllowedFields(['id', 'season', 'blockId', 'crop', 'plantedHa', 'harvestedHa', 'tonnes', 'soldTonnes', 'createdAt', 'createdBy', 'updatedAt']) &&
+      return hasOnlyAllowedFields(['id', 'season', 'blockId', 'crop', 'plantedHa', 'harvestedHa', 'tonnes', 'soldTonnes', 'yieldLow', 'yieldMid', 'yieldHigh', 'createdAt', 'createdBy', 'updatedAt']) &&
              hasRequiredFields(['id', 'season', 'blockId', 'crop', 'plantedHa', 'createdAt', 'createdBy']) &&
              data.id is string && data.id.size() > 0 && data.id.size() < 100 &&
              data.season is string && data.season.size() == 4 &&
@@ -887,6 +887,42 @@ service cloud.firestore {
              (!('harvestedHa' in data) || (data.harvestedHa is number && data.harvestedHa >= 0 && data.harvestedHa < 100000)) &&
              (!('tonnes' in data) || (data.tonnes is number && data.tonnes >= 0 && data.tonnes < 1000000)) &&
              (!('soldTonnes' in data) || (data.soldTonnes is number && data.soldTonnes >= 0 && data.soldTonnes < 1000000)) &&
+             (!('yieldLow' in data) || (data.yieldLow is number && data.yieldLow >= 0 && data.yieldLow < 1000)) &&
+             (!('yieldMid' in data) || (data.yieldMid is number && data.yieldMid >= 0 && data.yieldMid < 1000)) &&
+             (!('yieldHigh' in data) || (data.yieldHigh is number && data.yieldHigh >= 0 && data.yieldHigh < 1000)) &&
+             data.createdAt is string && data.createdAt.size() < 40 &&
+             data.createdBy is string && data.createdBy.size() > 0 && data.createdBy.size() < 128 &&
+             (!('updatedAt' in data) || (data.updatedAt is string && data.updatedAt.size() < 40));
+    }
+
+    function isValidCommodityBudget(data) {
+      return hasOnlyAllowedFields(['id', 'season', 'commodity', 'priceLow', 'priceMid', 'priceHigh', 'createdAt', 'createdBy', 'updatedAt']) &&
+             hasRequiredFields(['id', 'season', 'commodity', 'createdAt', 'createdBy']) &&
+             data.id is string && data.id.size() > 0 && data.id.size() < 100 &&
+             data.season is string && data.season.size() == 4 &&
+             data.commodity is string && data.commodity.size() > 0 && data.commodity.size() < 80 &&
+             (!('priceLow' in data) || (data.priceLow is number && data.priceLow >= 0 && data.priceLow < 1000000)) &&
+             (!('priceMid' in data) || (data.priceMid is number && data.priceMid >= 0 && data.priceMid < 1000000)) &&
+             (!('priceHigh' in data) || (data.priceHigh is number && data.priceHigh >= 0 && data.priceHigh < 1000000)) &&
+             data.createdAt is string && data.createdAt.size() < 40 &&
+             data.createdBy is string && data.createdBy.size() > 0 && data.createdBy.size() < 128 &&
+             (!('updatedAt' in data) || (data.updatedAt is string && data.updatedAt.size() < 40));
+    }
+
+    function isValidPlanInput(data) {
+      return hasOnlyAllowedFields(['id', 'season', 'cropPlanId', 'blockId', 'productId', 'productName', 'rate', 'rateUnit', 'unitPrice', 'priceUnit', 'cost', 'createdAt', 'createdBy', 'updatedAt']) &&
+             hasRequiredFields(['id', 'season', 'cropPlanId', 'blockId', 'productName', 'rate', 'rateUnit', 'unitPrice', 'priceUnit', 'cost', 'createdAt', 'createdBy']) &&
+             data.id is string && data.id.size() > 0 && data.id.size() < 100 &&
+             data.season is string && data.season.size() == 4 &&
+             data.cropPlanId is string && data.cropPlanId.size() > 0 && data.cropPlanId.size() < 100 &&
+             data.blockId is string && data.blockId.size() > 0 && data.blockId.size() < 100 &&
+             (!('productId' in data) || (data.productId is string && data.productId.size() < 100)) &&
+             data.productName is string && data.productName.size() > 0 && data.productName.size() < 200 &&
+             data.rate is number && data.rate >= 0 &&
+             data.rateUnit in ['kg/ha', 't/ha', 'g/ha', 'L/ha', 'mL/ha'] &&
+             data.unitPrice is number && data.unitPrice >= 0 &&
+             data.priceUnit in ['kg', 't', 'g', 'L', 'mL'] &&
+             data.cost is number && data.cost >= 0 &&
              data.createdAt is string && data.createdAt.size() < 40 &&
              data.createdBy is string && data.createdBy.size() > 0 && data.createdBy.size() < 128 &&
              (!('updatedAt' in data) || (data.updatedAt is string && data.updatedAt.size() < 40));
@@ -955,16 +991,18 @@ service cloud.firestore {
     }
 
     function isValidInventoryItem(data) {
-      return hasOnlyAllowedFields(['id', 'name', 'activeIngredient', 'type', 'category', 'quantity', 'unit', 'unitCost', 'updatedAt']) &&
+      return hasOnlyAllowedFields(['id', 'name', 'activeIngredient', 'type', 'category', 'quantity', 'unit', 'unitCost', 'kind', 'price', 'updatedAt']) &&
              hasRequiredFields(['id', 'name', 'type', 'category', 'quantity', 'unit', 'unitCost', 'updatedAt']) &&
              data.id is string && data.id.size() > 0 && data.id.size() < 100 &&
              data.name is string && data.name.size() > 0 && data.name.size() < 200 &&
              (!('activeIngredient' in data) || (data.activeIngredient is string && data.activeIngredient.size() < 200)) &&
-             data.type in ["Herbicide", "Fertiliser", "Adjuvant/Surfactant", "Fungicide", "Bactercide", "Insecticide", "Biostimulant", "Biocontrol"] &&
+             data.type in ["Herbicide", "Fertiliser", "Adjuvant/Surfactant", "Fungicide", "Bactercide", "Insecticide", "Biostimulant", "Biocontrol", "Seed"] &&
              data.category in ["Organic", "Conventional"] &&
              data.quantity is number &&
              data.unit is string && data.unit.size() < 50 &&
              data.unitCost is number && data.unitCost >= 0 &&
+             (!('kind' in data) || data.kind in ['seed', 'fertiliser', 'chemical']) &&
+             (!('price' in data) || (data.price is number && data.price >= 0)) &&
              data.updatedAt is string;
     }
 
@@ -1458,6 +1496,30 @@ service cloud.firestore {
           request.resource.data.createdBy == request.auth.uid;
         allow update: if canMutateFarm(farmId) && isValidCropPlan(request.resource.data) &&
           request.resource.data.id == cropPlanId &&
+          request.resource.data.createdBy == resource.data.createdBy &&
+          request.resource.data.createdAt == resource.data.createdAt;
+        allow delete: if canMutateFarm(farmId);
+      }
+
+      match /commodity_budgets/{budgetId} {
+        allow read: if isFarmMember(farmId);
+        allow create: if canMutateFarm(farmId) && isValidCommodityBudget(request.resource.data) &&
+          request.resource.data.id == budgetId &&
+          request.resource.data.createdBy == request.auth.uid;
+        allow update: if canMutateFarm(farmId) && isValidCommodityBudget(request.resource.data) &&
+          request.resource.data.id == budgetId &&
+          request.resource.data.createdBy == resource.data.createdBy &&
+          request.resource.data.createdAt == resource.data.createdAt;
+        allow delete: if canMutateFarm(farmId);
+      }
+
+      match /plan_inputs/{inputId} {
+        allow read: if isFarmMember(farmId);
+        allow create: if canMutateFarm(farmId) && isValidPlanInput(request.resource.data) &&
+          request.resource.data.id == inputId &&
+          request.resource.data.createdBy == request.auth.uid;
+        allow update: if canMutateFarm(farmId) && isValidPlanInput(request.resource.data) &&
+          request.resource.data.id == inputId &&
           request.resource.data.createdBy == resource.data.createdBy &&
           request.resource.data.createdAt == resource.data.createdAt;
         allow delete: if canMutateFarm(farmId);

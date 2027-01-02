@@ -1,7 +1,7 @@
 # Financials and the input library
 
 **Product:** PUF-AM — Ag Manager
-**Status:** Active plan — farm pack through Phase 4 is in the tree, including the crop card and labour hours. Phases 3 and 5 are not.
+**Status:** Active plan — farm pack through Phase 4 is in the tree, including the crop card and labour hours. Planning (commodity prices, paddock yields, planned inputs, matrix, breakevens, CSV/PDF) landed 2027-01-02. Phase 5 actual product-use posting is still not.
 **Date:** 2026-12-07
 **Guide:** a read of the 2026 Harvest Profit books for Clare Downs (dashboard, profit and loss, Products & Varieties, Overhead). The numbers in that read are a guide for the ratios, not data to import.
 
@@ -136,6 +136,20 @@ The filter for this phase is the whole season: every crop-plan hectare. A per-cr
 The crop card and the block table show fuel and labour as separate lines under the direct costs. They are not written as transactions.
 
 **Decision — 2026-12-07 (labour hours):** The wage pool stays the simple spread. An admin can switch wages to hours on each block. An operator is a name and dollars per hour (`labour_operators`). A line is a block, an operation, an operator, and the hours (`labour_entries`). Cost is hours × the rate stored on that line, so a later rate change does not rewrite it. Example: paddock 3, spraying, 5 h, George at $35/hr is $175. While hours mode is on, the wage pool is not spread. Fuel is unchanged. The lines stay overhead.
+
+### Planning — 2027-01-02
+
+Season planning lives on Financials → Planning. It is a budget, not the cash book.
+
+- Each commodity has low, medium, and high `$ / t` for the season (`commodity_budgets`).
+- Each paddock plan has its own low, medium, and high yield t/ha (`crop_plans`).
+- Planned inputs cost `rate × hectares × price` and stay on `plan_inputs`. They are not written to `financial_transactions`.
+- The paddock and commodity 3×3 matrix is yield × price. Headline is medium × medium.
+- Breakeven uses direct cost plus overhead.
+- Actual yield stays later.
+- CSV zip and PDF export the selected season plan.
+
+`npm run deploy:rules` only when asked. The new collections cannot be written on a hosted farm until those rules are deployed.
 
 ### Phase 5 — Using a product on a block
 

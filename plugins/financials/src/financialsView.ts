@@ -92,7 +92,7 @@ export function financialSeasonOptions(
   todayIso: string
 ): number[] {
   const current = seasonForDate(todayIso, start) ?? Number(todayIso.slice(0, 4));
-  const seasons = new Set<number>([current, current - 1, current - 2]);
+  const seasons = new Set<number>([current + 1, current, current - 1, current - 2]);
   transactions.forEach((t) => {
     const season = seasonForDate(t.date, start);
     if (season) seasons.add(season);
